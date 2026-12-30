@@ -132,13 +132,28 @@ test('Phase 7 (Node.js Relay): GET, POST body, 302 redirect, 3x Set-Cookie, larg
     assert.equal(j1.xff, '203.0.113.5');
     assert.equal(j1.proxySecret, 'js-relay-secret');
 
-    // 2. POST body
+    // 2. POST body (both b64 and body_b64 as sent by Patel/Ludus relay)
     const r2 = await sendViaRelay('r2', 'POST', '/echo', {
       body: '{"action":"save"}',
       headers: { 'Content-Type': 'application/json' },
     });
     assert.equal(r2.status, 200);
     assert.equal(JSON.parse(r2.body.toString('utf8')).received, '{"action":"save"}');
+
+    const r2b = await new Promise((resolve) => {
+      pending.set('r2b', { status: null, headers: {}, chunks: [], resolve });
+      activeWs.send(JSON.stringify({
+        type: 'req',
+        id: 'r2b',
+        method: 'POST',
+        path: '/echo',
+        query: '',
+        headers: { 'Content-Type': 'application/json' },
+        body_b64: Buffer.from('{"via":"patel_body_b64"}').toString('base64'),
+      }));
+    });
+    assert.equal(r2b.status, 200);
+    assert.equal(JSON.parse(r2b.body.toString('utf8')).received, '{"via":"patel_body_b64"}');
 
     // 3. 302 redirect preserved
     const r3 = await sendViaRelay('r3', 'GET', '/oauth');

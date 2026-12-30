@@ -73,7 +73,7 @@ class RelayConfig:
         port = os.getenv("PORT", "3000")
         local_url = os.getenv("LOCAL_URL", f"http://127.0.0.1:{port}").strip()
         relay_name = (os.getenv("RELAY_NAME") or os.getenv("SERVER_NAME") or "HOLY CLASH").strip()
-        relay_mount = os.getenv("RELAY_MOUNT", "/").strip() or "/"
+        relay_mount = (os.getenv("RELAY_MOUNT") or os.getenv("RELAY_MOUNT_PATH") or "/").strip() or "/"
         allow_insecure = os.getenv("RELAY_ALLOW_INSECURE_WS", "0") == "1"
         return cls(
             relay_url=relay_url,
@@ -93,8 +93,9 @@ class RelayConfig:
 
 
 def decode_request_body(d: Dict[str, Any]) -> Optional[bytes]:
-    if d.get("b64"):
-        return base64.b64decode(d["b64"])
+    b64 = d.get("body_b64") or d.get("b64")
+    if b64:
+        return base64.b64decode(b64)
     if d.get("body") is not None:
         raw = d["body"]
         if isinstance(raw, bytes):
