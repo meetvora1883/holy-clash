@@ -133,7 +133,10 @@ if (process.env.USE_SSL === 'true') {
   console.log(color.cyan('🌐 Starting in HTTP mode...'));
 }
 
-const io = new Server(server);
+const io = new Server(server, {
+  transports: ['polling', 'websocket'],
+  allowUpgrades: true,
+});
 
 // Export io for other modules
 module.exports.io = io;
