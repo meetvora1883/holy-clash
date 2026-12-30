@@ -1,6 +1,7 @@
 <nav class="nav">
-  <a href="/dashboard" class="brand" style="text-decoration:none;">
-    <span class="dot"></span> HyperCity
+  <a href="/dashboard" class="brand" style="text-decoration:none;display:inline-flex;align-items:center;gap:8px;">
+    <img src="/icons/icon-96x96.png" alt="" style="width:24px;height:24px;border-radius:50%;object-fit:cover;" />
+    <span><%= brand?.serverName || 'HOLY CLASH' %></span>
   </a>
   <div class="nav-links">
     <a href="/dashboard" class="<%= active === 'dashboard' ? 'active' : '' %>">Dashboard</a>

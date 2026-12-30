@@ -211,10 +211,10 @@ CREATE TABLE IF NOT EXISTS timeouts (
 
 CREATE TABLE IF NOT EXISTS bot_settings (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  nickname    TEXT DEFAULT 'HyperCity Bot',
+  nickname    TEXT DEFAULT '{SERVER_NAME} Bot',
   avatar_url  TEXT,
   status      TEXT DEFAULT 'online',
-  presence_text TEXT DEFAULT 'Watching over the city',
+  presence_text TEXT DEFAULT 'Watching over {SERVER_NAME}',
   modules_json TEXT DEFAULT '{}',
   updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -264,7 +264,7 @@ CREATE TABLE IF NOT EXISTS translations (
 CREATE TABLE IF NOT EXISTS server_settings (
   id              INTEGER PRIMARY KEY CHECK (id = 1),
   maintenance_mode INTEGER NOT NULL DEFAULT 0,
-  maintenance_message TEXT DEFAULT 'HyperCity is undergoing scheduled maintenance. Please check back soon.',
+  maintenance_message TEXT DEFAULT '{SERVER_NAME} is undergoing scheduled maintenance. Please check back soon.',
   settings_json   TEXT DEFAULT '{}',
   updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -611,7 +611,7 @@ WHERE r.name = 'member'
 INSERT OR IGNORE INTO server_settings (id, maintenance_mode) VALUES (1, 0);
 
 -- Bot settings
-INSERT OR IGNORE INTO bot_settings (id, nickname, presence_text) VALUES (1, 'HyperCity Bot', 'Watching over the city');
+INSERT OR IGNORE INTO bot_settings (id, nickname, presence_text) VALUES (1, '{SERVER_NAME} Bot', 'Watching over {SERVER_NAME}');
 
 -- Translations (multilingual sample)
 INSERT OR IGNORE INTO translations (key, en, hi, gu, ta, te, ru) VALUES

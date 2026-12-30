@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title id="pageTitle">Offline – Arise To Light</title>
+  <title id="pageTitle">Offline – HOLY CLASH</title>
   <style>
     /* ----- Reset & Base ----- */
     * {
@@ -567,7 +567,7 @@
   <div class="card" id="card">
     <!-- Logo -->
     <div class="icon">
-      <img src="/icons/icon-192x192.png" alt="Arise To Light" />
+      <img src="/icons/icon-192x192.png" alt="HOLY CLASH" />
     </div>
 
     <!-- Signal Wave Loader -->
@@ -583,7 +583,7 @@
 
     <!-- Title -->
     <h1 id="title">
-      <span id="titleText">Arise To Light is Offline</span>
+      <span id="titleText">HOLY CLASH is Offline</span>
       <span class="dot" id="titleDot"></span>
     </h1>
 
@@ -634,7 +634,7 @@
       <span class="btn-text">↻ Reconnect</span>
     </button>
 
-    <div class="version">Arise To Light v1.0</div>
+    <div class="version">HOLY CLASH v1.0</div>
   </div>
 
   <script>
@@ -724,7 +724,8 @@
         } // else checking – default (blue)
 
         // Update title text and dot
-        titleText.textContent = titleStr || 'Arise To Light is Offline';
+        const BRAND_NAME = (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH';
+        titleText.textContent = titleStr || `${BRAND_NAME} is Offline`;
         titleDot.style.display = showDot ? 'inline-block' : 'none';
 
         // Update status
@@ -783,10 +784,11 @@
         }
 
         // Update page title
-        let pageTitleStr = 'Offline – Arise To Light';
-        if (state === 'online') pageTitleStr = 'Connected – Arise To Light';
-        else if (state === 'server-offline') pageTitleStr = 'Server Offline – Arise To Light';
-        else if (state === 'no-internet') pageTitleStr = 'No Internet – Arise To Light';
+        const BRAND_NAME = (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH';
+        let pageTitleStr = `Offline – ${BRAND_NAME}`;
+        if (state === 'online') pageTitleStr = `Connected – ${BRAND_NAME}`;
+        else if (state === 'server-offline') pageTitleStr = `Server Offline – ${BRAND_NAME}`;
+        else if (state === 'no-internet') pageTitleStr = `No Internet – ${BRAND_NAME}`;
         pageTitle.textContent = pageTitleStr;
       }
 
@@ -871,7 +873,8 @@
             const players = data.playersOnline || data.players || 0;
 
             // Online
-            setState('online', `Arise To Light v${version}`, 'Connection restored!', true, {
+            const BRAND_NAME = (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH';
+            setState('online', `${BRAND_NAME} v${version}`, 'Connection restored!', true, {
               version,
               uptime,
               players,
@@ -924,7 +927,8 @@
           clearCountdown('');
 
           // Update page title
-          pageTitle.textContent = 'Connected – Arise To Light';
+          const BRAND_NAME = (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH';
+          pageTitle.textContent = `Connected – ${BRAND_NAME}`;
 
           // Update last checked
           lastCheckedDate = new Date();

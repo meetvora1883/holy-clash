@@ -96,6 +96,7 @@ const { syncGuildMembers } = require('./routes/api/warboard');
 const securityHeaders = require('./middleware/security-headers');
 const { apiRateLimiter, authRateLimiter, blockIfFlagged } = require('./middleware/rate-limit');
 const securityRoutes = require('./routes/security');
+const { getBrand, getAppConfig, resolveServerName } = require('./config/brand');
 
 // ── Button Handlers ──
 const buttonHandlers = [
@@ -145,6 +146,58 @@ if (
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.locals.brand = getBrand();
+app.locals.resolveServerName = resolveServerName;
+
+app.use((req, res, next) => {
+  const brand = getBrand();
+  app.locals.brand = brand;
+  res.locals.brand = brand;
+  res.locals.resolveServerName = resolveServerName;
+  next();
+});
+
+// Public dynamic PWA manifest (served from brand config before static fallback)
+app.get('/manifest.json', (req, res) => {
+  const brand = getBrand();
+  res.setHeader('Cache-Control', 'no-cache');
+  res.json({
+    lang: 'en',
+    dir: 'ltr',
+    id: '/',
+    name: brand.serverName,
+    short_name: brand.shortName,
+    description: brand.tagline,
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait-primary',
+    background_color: '#07050f',
+    theme_color: '#0a0716',
+    prefer_related_applications: false,
+    categories: ['productivity'],
+    icons: [
+      {
+        src: '/icons/icon-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any maskable',
+      },
+      {
+        src: '/icons/icon-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any maskable',
+      },
+    ],
+  });
+});
+
+// Public app config endpoint for Android app connect screen & brand sync
+app.get('/app/config', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(getAppConfig());
+});
 
 app.use(compression());
 app.use(express.json());
@@ -268,8 +321,9 @@ seedCommands();
 const PORT = process.env.PORT || 6297;
 const HOST = process.env.HOST || '0.0.0.0';
 server.listen(PORT, HOST, () => {
+  const brand = getBrand();
   console.log(`\n╔════════════════════════════════════════╗`);
-  console.log(`║  🎪 HyperCity Dashboard Starting  🎪  ║`);
+  console.log(`║  ⚔️  ${brand.serverName} Dashboard Starting  ⚔️`);
   console.log(`╠════════════════════════════════════════╣`);
   console.log(`║  URL: ${process.env.DOMAIN || `http://localhost:${PORT}`}`);
   console.log(`║  Port: ${PORT}`);

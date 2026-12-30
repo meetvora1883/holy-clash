@@ -9,8 +9,17 @@ function debugLog(...args) {
   if (DEBUG) console.log(...args);
 }
 
+const brandName = () => (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH';
+const isNativeApp = () => Boolean(window.__HOLY_CLASH_APP__ || window.HolyClashNative || navigator.userAgent.includes('HolyClashApp'));
+
 // ---------- Service Worker ----------
-if ('serviceWorker' in navigator) {
+if (isNativeApp()) {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations?.().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
+  }
+  const installBtnEl = document.getElementById('installAppBtn');
+  if (installBtnEl) installBtnEl.hidden = true;
+} else if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/service-worker.js', { updateViaCache: 'none' })
       .then(reg => {
@@ -196,7 +205,7 @@ if (installBtn) {
 
       if (isAppInstalled()) {
         installInProgress = false;
-        window.showToast('info', 'Already Installed', 'Arise To Light is already installed on this device.');
+        window.showToast('info', 'Already Installed', `${brandName()} is already installed on this device.`);
         deferredPrompt = null;
         hideButton();
         return;
@@ -262,16 +271,16 @@ window.addEventListener('appinstalled', () => {
   if (checkmark) checkmark.classList.add('show');
   if (titleText) titleText.textContent = 'App Installed!';
   if (statusEl) {
-    statusEl.textContent = 'Installation completed successfully. Launch Arise To Light from your Home Screen for the best experience.';
+    statusEl.textContent = `Installation completed successfully. Launch ${brandName()} from your Home Screen for the best experience.`;
     statusEl.className = 'online';
   }
 
-  window.showToast('success', 'Installation Complete', '🎉 Arise To Light has been installed successfully!');
+  window.showToast('success', 'Installation Complete', `🎉 ${brandName()} has been installed successfully!`);
 
   if (!isAppInstalled()) {
     setTimeout(() => {
       if (!isAppInstalled() && !document.body.classList.contains('app-installed')) {
-        window.showToast('info', 'Launch from Home Screen', 'Close this tab and launch Arise To Light from your Home Screen for the best experience.');
+        window.showToast('info', 'Launch from Home Screen', `Close this tab and launch ${brandName()} from your Home Screen for the best experience.`);
       }
     }, 2000);
   }

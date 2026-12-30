@@ -1,5 +1,6 @@
 // utils/databaseBackup.js
 const cron = require('node-cron');
+const { getBrand } = require('../config/brand');
 const archiver = require('archiver');
 const fs = require('fs').promises;
 const path = require('path');
@@ -225,7 +226,7 @@ ${isRetry ? '⚠️  Retry attempt' : ''}
         }
       )
       .setTimestamp()
-      .setFooter({ text: 'HyperCity Dashboard • Automatic Backup' });
+      .setFooter({ text: `${getBrand().serverName} Dashboard • Automatic Backup` });
 
     // 9. Fetch channel, verify it's text-based
     const channel = await botClient.channels.fetch(channelId);
@@ -333,7 +334,7 @@ function initBackupScheduler(botClient) {
 
       console.log(`
 ╔══════════════════════════════════════════════════════════════╗
-║              📦 HyperCity Database Backup Service           ║
+║              📦 ${getBrand().serverName} Database Backup Service           ║
 ╠══════════════════════════════════════════════════════════════╣
 ║ Status          : ✅ Enabled
 ║ Channel         : #${channel.name}

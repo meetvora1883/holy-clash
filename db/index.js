@@ -32,6 +32,26 @@ function init() {
     CREATE INDEX IF NOT EXISTS idx_warboard_logs_action_created ON warboard_logs(action, created_at);
     CREATE INDEX IF NOT EXISTS idx_sessions_user_revoked ON sessions(user_id, revoked_at);
   `);
+
+  // Safe brand placeholder migration: only update untouched legacy defaults
+  db.prepare(`
+    UPDATE bot_settings
+    SET nickname = '{SERVER_NAME} Bot'
+    WHERE id = 1 AND nickname = 'HyperCity Bot'
+  `).run();
+  db.prepare(`
+    UPDATE bot_settings
+    SET presence_text = 'Watching over {SERVER_NAME}'
+    WHERE id = 1 AND presence_text = 'Watching over the city'
+  `).run();
+  db.prepare(`
+    UPDATE server_settings
+    SET maintenance_message = '{SERVER_NAME} is undergoing scheduled maintenance. Please check back soon.'
+    WHERE id = 1 AND (
+      maintenance_message IS NULL
+      OR maintenance_message = 'HyperCity is undergoing scheduled maintenance. Please check back soon.'
+    )
+  `).run();
 }
 init();
 

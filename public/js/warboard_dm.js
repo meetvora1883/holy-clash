@@ -709,8 +709,8 @@
       '{might}': player?.might ? fmtMight(player.might) : 'N/A',
       '{rank}': player?.rank || player?.role || 'Member',
       '{officer}': window.currentUser?.username || 'Officer',
-      '{server}': window.currentUser?.serverName || 'HyperCity',
-      '{guild}': window.currentUser?.guildName || 'HyperCity',
+      '{server}': window.currentUser?.serverName || (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH',
+      '{guild}': window.currentUser?.guildName || (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH',
       '{date}': now.toLocaleDateString(),
       '{time}': now.toLocaleTimeString(),
       '{language}': player?.language || 'en'

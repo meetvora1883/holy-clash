@@ -1,6 +1,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title><%= typeof title !== 'undefined' ? title + ' · HyperCity' : 'HyperCity Dashboard' %></title>
+<title><%= typeof title !== 'undefined' ? title + ' · ' + (brand?.serverName || 'HOLY CLASH') : (brand?.serverName || 'HOLY CLASH') + ' Dashboard' %></title>
 
 <!-- CSRF token – set both as meta tag and global variable -->
 <meta name="csrf-token" content="<%= csrfToken %>" />
@@ -12,16 +12,22 @@
 <!-- ===== PWA Manifest & Icons ===== -->
 <link rel="manifest" href="/manifest.json" />
 <meta name="theme-color" content="#0a0716" />
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="/icons/icon.svg" />
+<link rel="icon" href="/icons/favicon.png" type="image/png" />
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
 
 <!-- ===== Additional PWA Meta Tags ===== -->
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 
-<!-- ===== User settings for frontend (safe JSON injection) ===== -->
+<!-- ===== Server brand & user settings for frontend (safe JSON injection) ===== -->
 <script>
+  window.__BRAND__ = <%- JSON.stringify({
+    serverName: brand?.serverName || 'HOLY CLASH',
+    shortName: brand?.shortName || 'HOLY CLASH',
+    tagline: brand?.tagline || 'Guild dashboard and control room',
+    brandRevision: brand?.brandRevision || ''
+  }) %>;
   window.currentUserSettings = <%- JSON.stringify({
     timezone: user?.timezone || 'UTC',
     timeFormat: userSettings?.time_format || '24',
