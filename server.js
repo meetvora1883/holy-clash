@@ -351,6 +351,16 @@ server.listen(PORT, HOST, () => {
   syncGuildMembers();
   setInterval(syncGuildMembers, 5 * 60 * 1000);
   console.log(color.gray('[Warboard] Guild member sync scheduled every 5 minutes.'));
+
+  // Optional built-in Node.js relay client (useful on Node.js Pterodactyl hosting)
+  if (process.env.RELAY_URL && process.env.RELAY_SECRET && process.env.RELAY_AUTO_START !== '0') {
+    try {
+      const { startRelayClient } = require('./relay/relay_client');
+      startRelayClient({ localUrl: process.env.LOCAL_URL || `http://127.0.0.1:${PORT}` });
+    } catch (err) {
+      console.error(color.red('[Relay-JS] Failed to auto-start relay client:'), err.message);
+    }
+  }
 });
 
 // ============================================================
