@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Updates · HOLY CLASH</title>
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .upd-wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 64px; }
+    .upd-top { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .upd-card { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+    .upd-ver-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .upd-badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: rgba(245,196,81,0.18); color: #f5c451; border: 1px solid rgba(245,196,81,0.4); }
+    .upd-badge.ok { background: rgba(87,227,154,0.15); color: #57e39a; border-color: rgba(87,227,154,0.35); }
+    .upd-notes { white-space: pre-wrap; font-size: 0.9rem; color: var(--text-muted); line-height: 1.55; margin-top: 10px; }
+    .upd-progress-bar { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; margin: 10px 0 8px; }
+    .upd-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f5c451, #5865f2); transition: width 0.2s linear; }
+    .upd-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="upd-wrap">
+    <div class="upd-top">
+      <button class="btn btn-ghost btn-sm" id="backBtn" type="button"><i class="bi bi-arrow-left"></i> Back</button>
+      <h1 style="margin:0;font-size:1.35rem;">App Updates</h1>
+    </div>
+
+    <div class="upd-card">
+      <div class="upd-ver-row">
+        <div>
+          <div class="text-muted" style="font-size:0.78rem;">Installed Version</div>
+          <div id="curVersion" style="font-size:1.15rem;font-weight:700;">—</div>
+        </div>
+        <div>
+          <div class="text-muted" style="font-size:0.78rem;">Latest Release</div>
+          <div id="latestVersion" style="font-size:1.15rem;font-weight:700;">Checking...</div>
+        </div>
+        <span id="statusBadge" class="upd-badge">Checking</span>
+      </div>
+      <div id="metaLine" class="text-muted" style="font-size:0.8rem;margin-top:12px;">Last checked: —</div>
+      <div class="upd-actions">
+        <button id="checkBtn" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-arrow-clockwise"></i> Check now</button>
+        <button id="openGithubBtn" class="btn btn-ghost btn-sm" type="button"><i class="bi bi-github"></i> Open on GitHub</button>
+      </div>
+    </div>
+
+    <div class="upd-card" id="releaseCard">
+      <h3 style="margin:0 0 6px;font-size:1rem;">Release Notes</h3>
+      <div id="releaseSize" class="text-muted" style="font-size:0.82rem;">APK Size: —</div>
+      <div id="releaseNotes" class="upd-notes">No release notes yet.</div>
+
+      <div id="permBox" style="display:none;margin-top:14px;padding:12px;border-radius:12px;background:rgba(255,180,84,0.14);border:1px solid rgba(255,180,84,0.35);">
+        <div style="font-size:0.86rem;margin-bottom:8px;">Android needs permission to install updates from HOLY CLASH before downloading.</div>
+        <button id="grantPermBtn" class="btn btn-primary btn-sm" type="button">Allow "Install unknown apps"</button>
+      </div>
+
+      <div id="downloadBox" style="display:none;margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:0.82rem;">
+          <span id="dlState">Downloading...</span>
+          <span id="dlSpeed">—</span>
+        </div>
+        <div class="upd-progress-bar"><div id="dlFill" class="upd-progress-fill"></div></div>
+        <div id="dlBytes" class="text-muted" style="font-size:0.8rem;">0 MB / 0 MB (0%)</div>
+        <div class="upd-actions">
+          <button id="cancelDlBtn" class="btn btn-ghost btn-sm" type="button">Cancel</button>
+          <button id="retryDlBtn" class="btn btn-primary btn-sm" type="button" style="display:none;">Retry / Resume</button>
+        </div>
+      </div>
+
+      <div class="upd-actions" id="updateBtnRow" style="display:none;">
+        <button id="updateBtn" class="btn btn-primary" type="button"><i class="bi bi-download"></i> Update Now</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const curVersion = document.getElementById('curVersion');
+      const latestVersion = document.getElementById('latestVersion');
+      const statusBadge = document.getElementById('statusBadge');
+      const metaLine = document.getElementById('metaLine');
+      const releaseSize = document.getElementById('releaseSize');
+      const releaseNotes = document.getElementById('releaseNotes');
+      const checkBtn = document.getElementById('checkBtn');
+      const openGithubBtn = document.getElementById('openGithubBtn');
+      const permBox = document.getElementById('permBox');
+      const grantPermBtn = document.getElementById('grantPermBtn');
+      const updateBtnRow = document.getElementById('updateBtnRow');
+      const updateBtn = document.getElementById('updateBtn');
+      const downloadBox = document.getElementById('downloadBox');
+      const dlState = document.getElementById('dlState');
+      const dlSpeed = document.getElementById('dlSpeed');
+      const dlFill = document.getElementById('dlFill');
+      const dlBytes = document.getElementById('dlBytes');
+      const cancelDlBtn = document.getElementById('cancelDlBtn');
+      const retryDlBtn = document.getElementById('retryDlBtn');
+      const backBtn = document.getElementById('backBtn');
+
+      let lastInfo = {};
+
+      backBtn.addEventListener('click', () => {
+        if (history.length > 1) history.back();
+        else location.href = '/dashboard';
+      });
+
+      function renderState(info) {
+        lastInfo = info || {};
+        curVersion.textContent = info.currentVersion ? `v${info.currentVersion} (${info.currentCode || 0})` : '—';
+        latestVersion.textContent = info.latestVersion ? `v${info.latestVersion}` : (info.error ? 'Unavailable' : '—');
+        metaLine.textContent = 'Last checked: ' + (info.lastCheckedAt ? new Date(info.lastCheckedAt).toLocaleString() : 'Never');
+        releaseSize.textContent = info.sizeBytes ? `APK Size: ${(info.sizeBytes / 1048576).toFixed(2)} MB` : 'APK Size: —';
+        releaseNotes.textContent = info.releaseNotes || (info.error || 'Up to date.');
+
+        if (info.updateAvailable) {
+          statusBadge.className = 'upd-badge';
+          statusBadge.textContent = 'Update available';
+          if (info.canInstall) {
+            permBox.style.display = 'none';
+            updateBtnRow.style.display = 'flex';
+          } else {
+            permBox.style.display = 'block';
+            updateBtnRow.style.display = 'none';
+          }
+        } else {
+          statusBadge.className = 'upd-badge ok';
+          statusBadge.textContent = info.error ? 'Check failed' : 'Up to date';
+          permBox.style.display = 'none';
+          updateBtnRow.style.display = 'none';
+        }
+      }
+
+      window.__onUpdateState = renderState;
+      window.__onUpdateProgress = function (p) {
+        downloadBox.style.display = 'block';
+        updateBtnRow.style.display = 'none';
+        dlState.textContent = p.status || 'Downloading...';
+        dlFill.style.width = (p.percent || 0) + '%';
+        const doneMb = ((p.downloadedBytes || 0) / 1048576).toFixed(2);
+        const totalMb = ((p.totalBytes || 0) / 1048576).toFixed(2);
+        dlBytes.textContent = `${doneMb} MB / ${totalMb} MB (${p.percent || 0}%)`;
+        dlSpeed.textContent = p.speedText || '';
+        retryDlBtn.style.display = p.canRetry ? 'inline-flex' : 'none';
+        cancelDlBtn.style.display = p.canCancel ? 'inline-flex' : 'none';
+      };
+
+      function refresh(force) {
+        if (window.AndroidBridge?.checkForUpdates) {
+          window.AndroidBridge.checkForUpdates(Boolean(force));
+        }
+      }
+
+      checkBtn.addEventListener('click', () => refresh(true));
+      openGithubBtn.addEventListener('click', () => {
+        if (window.AndroidBridge?.openReleasesPage) {
+          window.AndroidBridge.openReleasesPage(lastInfo.htmlUrl || '');
+        }
+      });
+      grantPermBtn.addEventListener('click', () => {
+        window.AndroidBridge?.requestInstallPermission?.();
+      });
+      updateBtn.addEventListener('click', () => {
+        window.AndroidBridge?.startApkUpdate?.();
+      });
+      cancelDlBtn.addEventListener('click', () => {
+        window.AndroidBridge?.cancelApkUpdate?.();
+      });
+      retryDlBtn.addEventListener('click', () => {
+        window.AndroidBridge?.startApkUpdate?.();
+      });
+
+      refresh(false);
+    })();
+  </script>
+</body>
+</html>

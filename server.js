@@ -159,6 +159,10 @@ app.use((req, res, next) => {
   app.locals.brand = brand;
   res.locals.brand = brand;
   res.locals.resolveServerName = resolveServerName;
+  res.locals.envConfig = {
+    MAX_HERO_IMAGE_SIZE: Number(process.env.MAX_HERO_IMAGE_SIZE) || 5 * 1024 * 1024,
+    DISCORD_GUILD_ID: process.env.DISCORD_GUILD_ID || '',
+  };
   next();
 });
 

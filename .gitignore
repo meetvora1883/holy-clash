@@ -18,6 +18,7 @@ keystore.properties
 android/.gradle/
 android/local.properties
 android/app/build/
+android/app/src/main/assets/web/
 android/build/
 dist/
 *.apk

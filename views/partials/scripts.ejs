@@ -311,7 +311,7 @@
 
 <script>
   window.__ENV__ = window.__ENV__ || {};
-  window.__ENV__.MAX_HERO_IMAGE_SIZE = <%- process.env.MAX_HERO_IMAGE_SIZE || 5 * 1024 * 1024 %>;
+  window.__ENV__.MAX_HERO_IMAGE_SIZE = <%- (typeof envConfig !== 'undefined' && envConfig.MAX_HERO_IMAGE_SIZE) || (typeof process !== 'undefined' && process.env && process.env.MAX_HERO_IMAGE_SIZE) || 5 * 1024 * 1024 %>;
 </script>
 
 <!-- Reusable confirmation modal -->

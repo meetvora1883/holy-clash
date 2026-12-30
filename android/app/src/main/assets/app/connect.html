@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Connect Server · HOLY CLASH</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07050f;
+      --card: rgba(20, 16, 44, 0.88);
+      --border: rgba(245, 196, 81, 0.24);
+      --gold: #f5c451;
+      --blurple: #5865f2;
+      --text: #f2efff;
+      --muted: #9a92bd;
+      --danger: #ff6b6b;
+      --ok: #57e39a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 0%, rgba(245,196,81,0.14), transparent 55%),
+                  radial-gradient(circle at 80% 90%, rgba(88,101,242,0.18), transparent 50%),
+                  var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+    .card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(18px);
+    }
+    .crest-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+    .crest {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 196, 81, 0.65);
+      box-shadow: 0 0 28px rgba(245, 196, 81, 0.28);
+      object-fit: cover;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: 1.4rem; font-weight: 800; letter-spacing: 0.04em; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 6px; line-height: 1.4; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input[type="url"] {
+      flex: 1;
+      min-width: 0;
+      background: rgba(7, 5, 15, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="url"]:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(245, 196, 81, 0.16);
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(135deg, #f5c451, #d89624);
+      color: #161024;
+      padding: 14px;
+      font-size: 1rem;
+      box-shadow: 0 10px 28px rgba(245, 196, 81, 0.28);
+    }
+    .banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      display: none;
+    }
+    .banner.show { display: block; }
+    .banner.error { background: rgba(255, 107, 107, 0.14); border: 1px solid rgba(255, 107, 107, 0.35); color: #ffb3b3; }
+    .banner.warn { background: rgba(255, 180, 84, 0.14); border: 1px solid rgba(255, 180, 84, 0.38); color: #ffd49e; }
+    .banner.ok { background: rgba(87, 227, 154, 0.14); border: 1px solid rgba(87, 227, 154, 0.38); color: #a7f6cc; }
+    .http-confirm {
+      margin-top: 10px;
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="crest-wrap">
+      <img class="crest" src="/icons/icon-192x192.png" alt="HOLY CLASH" />
+      <h1>Connect to HOLY CLASH</h1>
+      <p class="sub">Enter your guild server link once. Your app will remember it and reconnect automatically.</p>
+    </div>
+
+    <label for="serverUrlInput">Server Link (HTTPS recommended)</label>
+    <div class="input-row">
+      <input id="serverUrlInput" type="url" inputmode="url" autocomplete="url" placeholder="https://your-guild-server.com" />
+    </div>
+
+    <div class="btn-row">
+      <button id="pasteBtn" class="btn btn-secondary" type="button">Paste Link</button>
+      <button id="qrBtn" class="btn btn-secondary" type="button">Scan QR Code</button>
+    </div>
+
+    <button id="connectBtn" class="btn btn-primary" type="button">Connect</button>
+
+    <div id="httpWarnBanner" class="banner warn">
+      <strong>Security Warning:</strong> You entered an unencrypted <code>http://</code> link. Logins and session cookies can be intercepted on public networks.
+      <div class="http-confirm">
+        <button id="cancelHttpBtn" class="btn btn-secondary" type="button" style="padding:8px 12px;font-size:0.8rem;">Cancel</button>
+        <button id="proceedHttpBtn" class="btn btn-primary" type="button" style="width:auto;padding:8px 12px;font-size:0.8rem;">Continue Anyway</button>
+      </div>
+    </div>
+
+    <div id="statusBanner" class="banner"></div>
+  </div>
+
+  <script>
+    (function () {
+      const input = document.getElementById('serverUrlInput');
+      const pasteBtn = document.getElementById('pasteBtn');
+      const qrBtn = document.getElementById('qrBtn');
+      const connectBtn = document.getElementById('connectBtn');
+      const statusBanner = document.getElementById('statusBanner');
+      const httpWarnBanner = document.getElementById('httpWarnBanner');
+      const cancelHttpBtn = document.getElementById('cancelHttpBtn');
+      const proceedHttpBtn = document.getElementById('proceedHttpBtn');
+
+      let isReleaseBuild = true;
+      try {
+        const boot = JSON.parse(window.AndroidBridge.getBootState());
+        isReleaseBuild = boot.isDebug !== true;
+      } catch (_) {}
+
+      function showStatus(type, msg) {
+        statusBanner.className = 'banner show ' + type;
+        statusBanner.textContent = msg;
+      }
+
+      function normalizeUrl(raw) {
+        let s = String(raw || '').trim();
+        if (!s) return '';
+        if (!/^https?:\/\//i.test(s)) {
+          s = 'https://' + s;
+        }
+        try {
+          const u = new URL(s);
+          if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+          return u.origin + u.pathname.replace(/\/+$/, '');
+        } catch (_) {
+          return '';
+        }
+      }
+
+      pasteBtn.addEventListener('click', async () => {
+        try { window.AndroidBridge?.hapticTap?.(); } catch (_) {}
+        try {
+          if (window.AndroidBridge?.readClipboard) {
+            const clip = window.AndroidBridge.readClipboard();
+            if (clip) input.value = clip.trim();
+          } else if (navigator.clipboard?.readText) {
+            input.value = (await navigator.clipboard.readText()).trim();
+          }
+        } catch (_) {
+          showStatus('error', 'Clipboard access denied. Paste into the box manually.');
+        }
+      });
+
+      qrBtn.addEventListener('click', () => {
+        try { window.AndroidBridge?.hapticTap?.(); } catch (_) {}
+        if (window.AndroidBridge?.startQrScan) {
+          window.AndroidBridge.startQrScan();
+        } else {
+          showStatus('error', 'QR scanner is only available on Android devices.');
+        }
+      });
+
+      window.__onQrScanned = function (value) {
+        if (value) {
+          input.value = value.trim();
+          attemptConnect(false);
+        }
+      };
+
+      async function attemptConnect(allowInsecureHttp) {
+        httpWarnBanner.classList.remove('show');
+        const normalized = normalizeUrl(input.value);
+        if (!normalized) {
+          showStatus('error', 'Please enter a valid server link (for example, https://guild.example.com).');
+          return;
+        }
+
+        if (normalized.startsWith('http://') && isReleaseBuild && !allowInsecureHttp) {
+          httpWarnBanner.classList.add('show');
+          return;
+        }
+
+        connectBtn.disabled = true;
+        connectBtn.textContent = 'Connecting...';
+        showStatus('ok', 'Checking server configuration...');
+
+        try {
+          let result;
+          if (window.AndroidBridge?.connectServer) {
+            result = JSON.parse(window.AndroidBridge.connectServer(normalized));
+          } else {
+            const res = await fetch(normalized + '/app/config', { cache: 'no-store' });
+            const cfg = await res.json();
+            result = { ok: res.ok && cfg.app === 'holy-clash-dashboard', config: cfg };
+          }
+
+          if (!result.ok) {
+            showStatus('error', result.error || 'Could not verify this server.');
+            connectBtn.disabled = false;
+            connectBtn.textContent = 'Connect';
+            return;
+          }
+
+          const serverName = result.config?.serverName || 'HOLY CLASH';
+          showStatus('ok', 'Connected to ' + serverName + '!');
+          setTimeout(() => {
+            window.location.replace(normalized + '/');
+          }, 550);
+        } catch (err) {
+          showStatus('error', 'Connection failed: ' + (err.message || 'Check your internet and server link.'));
+          connectBtn.disabled = false;
+          connectBtn.textContent = 'Connect';
+        }
+      }
+
+      connectBtn.addEventListener('click', () => {
+        try { window.AndroidBridge?.hapticTap?.(); } catch (_) {}
+        attemptConnect(false);
+      });
+      cancelHttpBtn.addEventListener('click', () => httpWarnBanner.classList.remove('show'));
+      proceedHttpBtn.addEventListener('click', () => attemptConnect(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') attemptConnect(false);
+      });
+    })();
+  </script>
+</body>
+</html>
