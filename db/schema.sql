@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS sessions (
   ip_address            TEXT,
   country               TEXT,
   remember              INTEGER NOT NULL DEFAULT 0,
+  platform              TEXT NOT NULL DEFAULT 'web',
   created_at            TEXT NOT NULL DEFAULT (datetime('now')),
   last_used_at          TEXT NOT NULL DEFAULT (datetime('now')),
   expires_at            TEXT NOT NULL,
@@ -211,10 +212,10 @@ CREATE TABLE IF NOT EXISTS timeouts (
 
 CREATE TABLE IF NOT EXISTS bot_settings (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
-  nickname    TEXT DEFAULT 'HyperCity Bot',
+  nickname    TEXT DEFAULT '{SERVER_NAME} Bot',
   avatar_url  TEXT,
   status      TEXT DEFAULT 'online',
-  presence_text TEXT DEFAULT 'Watching over the city',
+  presence_text TEXT DEFAULT 'Watching over {SERVER_NAME}',
   modules_json TEXT DEFAULT '{}',
   updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -264,7 +265,7 @@ CREATE TABLE IF NOT EXISTS translations (
 CREATE TABLE IF NOT EXISTS server_settings (
   id              INTEGER PRIMARY KEY CHECK (id = 1),
   maintenance_mode INTEGER NOT NULL DEFAULT 0,
-  maintenance_message TEXT DEFAULT 'HyperCity is undergoing scheduled maintenance. Please check back soon.',
+  maintenance_message TEXT DEFAULT '{SERVER_NAME} is undergoing scheduled maintenance. Please check back soon.',
   settings_json   TEXT DEFAULT '{}',
   updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -611,7 +612,7 @@ WHERE r.name = 'member'
 INSERT OR IGNORE INTO server_settings (id, maintenance_mode) VALUES (1, 0);
 
 -- Bot settings
-INSERT OR IGNORE INTO bot_settings (id, nickname, presence_text) VALUES (1, 'HyperCity Bot', 'Watching over the city');
+INSERT OR IGNORE INTO bot_settings (id, nickname, presence_text) VALUES (1, '{SERVER_NAME} Bot', 'Watching over {SERVER_NAME}');
 
 -- Translations (multilingual sample)
 INSERT OR IGNORE INTO translations (key, en, hi, gu, ta, te, ru) VALUES
@@ -779,3 +780,33 @@ VALUES ('view_user_location', 'View user IP address, ISP, geolocation and intera
 INSERT OR IGNORE INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.name = 'owner' AND p.name = 'view_user_location';
+
+-- ============================================================
+-- CLIENT SYNC VERSIONS & MOBILE APP OAUTH
+-- ============================================================
+CREATE TABLE IF NOT EXISTS data_versions (
+  topic      TEXT PRIMARY KEY,
+  version    INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS oauth_app_states (
+  state          TEXT PRIMARY KEY,
+  is_app         INTEGER NOT NULL DEFAULT 0,
+  code_challenge TEXT,
+  remember       INTEGER NOT NULL DEFAULT 0,
+  prompt_mode    TEXT NOT NULL DEFAULT 'default',
+  retried        INTEGER NOT NULL DEFAULT 0,
+  expires_at     TEXT NOT NULL,
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS app_auth_codes (
+  code           TEXT PRIMARY KEY,
+  user_id        INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_challenge TEXT NOT NULL,
+  remember       INTEGER NOT NULL DEFAULT 0,
+  used           INTEGER NOT NULL DEFAULT 0,
+  expires_at     TEXT NOT NULL,
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);

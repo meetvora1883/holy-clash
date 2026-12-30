@@ -1,6 +1,6 @@
 const cookie = require('cookie');
 const { verifyAccessToken } = require('../utils/tokens');
-const { getUserById } = require('../db');
+const { getUserById, getDataVersions } = require('../db');
 
 function parseCookies(header) {
   return header ? cookie.parse(header) : {};
@@ -37,4 +37,31 @@ function notifyUser(io, userId, payload) {
   io.to(`user:${userId}`).emit('notification', payload);
 }
 
-module.exports = { initSockets, notifyUser };
+function startDataVersionWatcher(io, intervalMs = 1500) {
+  const lastSeen = new Map();
+  for (const row of getDataVersions()) {
+    lastSeen.set(row.topic, row.version);
+  }
+  const timer = setInterval(() => {
+    try {
+      const rows = getDataVersions();
+      for (const row of rows) {
+        const prev = lastSeen.get(row.topic);
+        if (prev !== undefined && row.version !== prev) {
+          io.emit('data:changed', {
+            topic: row.topic,
+            version: row.version,
+            updatedAt: row.updated_at,
+          });
+        }
+        lastSeen.set(row.topic, row.version);
+      }
+    } catch (_) {
+      // ignore transient errors
+    }
+  }, intervalMs);
+  if (typeof timer.unref === 'function') timer.unref();
+  return timer;
+}
+
+module.exports = { initSockets, notifyUser, startDataVersionWatcher };

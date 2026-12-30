@@ -7,8 +7,29 @@
  *     per-IP score. Once it crosses a threshold, that IP gets temporarily
  *     blocked.
  */
+const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { logSecurityEvent } = require('../utils/security-logger');
+
+function getClientIp(req) {
+  const remote = req.socket?.remoteAddress || req.ip || 'unknown';
+  const isLoopback = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+  const relaySecret = process.env.RELAY_SECRET || '';
+  const providedSecret = req.headers?.['x-relay-proxy-secret'];
+  if (
+    isLoopback &&
+    relaySecret &&
+    typeof providedSecret === 'string' &&
+    providedSecret.length === relaySecret.length &&
+    crypto.timingSafeEqual(Buffer.from(providedSecret), Buffer.from(relaySecret))
+  ) {
+    const xff = req.headers['x-forwarded-for'];
+    if (typeof xff === 'string' && xff.trim()) {
+      return xff.split(',')[0].trim();
+    }
+  }
+  return req.ip || remote;
+}
 
 // ---------- Layer 1: standard rate limiting ----------
 function apiRateLimiter({ windowMs = 60 * 1000, max = 120 } = {}) {
@@ -17,6 +38,7 @@ function apiRateLimiter({ windowMs = 60 * 1000, max = 120 } = {}) {
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: getClientIp,
     handler: (req, res) => {
       logSecurityEvent('rate_limit_exceeded', req, { path: req.originalUrl });
       res.status(429).json({ error: 'Too many requests. Please slow down.' });
@@ -30,6 +52,7 @@ function authRateLimiter({ windowMs = 15 * 60 * 1000, max = 20 } = {}) {
     max,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: getClientIp,
     handler: (req, res) => {
       logSecurityEvent('auth_rate_limit_exceeded', req, { path: req.originalUrl });
       res.status(429).json({ error: 'Too many attempts. Try again later.' });
@@ -43,8 +66,8 @@ const DEFAULT_THRESHOLD = 10;
 const DEFAULT_BLOCK_MS = 15 * 60 * 1000;
 const DECAY_MS = 10 * 60 * 1000;
 
-function getClientIp(req) {
-  return req.ip || (req.connection && req.connection.remoteAddress) || 'unknown';
+function getClientIpRaw(req) {
+  return getClientIp(req);
 }
 
 function flagSuspicious(req, weight = 1, reason = 'unspecified') {
@@ -96,4 +119,5 @@ module.exports = {
   authRateLimiter,
   blockIfFlagged,
   flagSuspicious,
+  getClientIp,
 };

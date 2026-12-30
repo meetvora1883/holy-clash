@@ -5,6 +5,7 @@ const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
 const { db } = require('../../db');
+const { getBrand } = require('../../config/brand');
 const { requirePermission } = require('../../middleware/roles');
 
 // ── In-memory job store (existing) ──
@@ -600,8 +601,8 @@ router.get('/dm-preview/:discordId', requirePermission('manage_warboard'), (req,
         building_filled: 0,
         building_slots_left: 0,
         player_might: 'N/A',
-        guild_name: process.env.DISCORD_GUILD_NAME || 'HyperCity',
-        server_name: process.env.SERVER_NAME || 'HyperCity Dashboard',
+        guild_name: process.env.DISCORD_GUILD_NAME || getBrand().serverName,
+        server_name: getBrand().serverName,
         officer_name: req.user.username || 'Officer',
         current_date: new Date().toLocaleDateString(),
         current_time: new Date().toLocaleTimeString()
@@ -618,8 +619,8 @@ router.get('/dm-preview/:discordId', requirePermission('manage_warboard'), (req,
       building_filled: data.building_filled || 0,
       building_slots_left: buildingSlotsLeft >= 0 ? buildingSlotsLeft : 0,
       player_might: data.player_might ? formatMight(data.player_might) : 'N/A',
-      guild_name: process.env.DISCORD_GUILD_NAME || 'HyperCity',
-      server_name: process.env.SERVER_NAME || 'HyperCity Dashboard',
+      guild_name: process.env.DISCORD_GUILD_NAME || getBrand().serverName,
+      server_name: getBrand().serverName,
       officer_name: req.user.username || 'Officer',
       current_date: new Date().toLocaleDateString(),
       current_time: new Date().toLocaleTimeString()
@@ -1459,8 +1460,8 @@ function interpolateVariables(text, recipient, reqUser) {
     '{building}': recipient.building || 'Unassigned',
     '{might}': recipient.might ? formatMight(String(recipient.might)) : 'N/A',
     '{rank}': recipient.rank || recipient.role || 'Member',
-    '{server}': process.env.SERVER_NAME || 'HyperCity',
-    '{guild}': process.env.DISCORD_GUILD_NAME || 'HyperCity',
+    '{server}': getBrand().serverName,
+    '{guild}': process.env.DISCORD_GUILD_NAME || getBrand().serverName,
     '{officer}': reqUser?.username || 'Officer',
     '{date}': now.toLocaleDateString(),
     '{time}': now.toLocaleTimeString(),

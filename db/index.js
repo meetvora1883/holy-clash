@@ -32,6 +32,93 @@ function init() {
     CREATE INDEX IF NOT EXISTS idx_warboard_logs_action_created ON warboard_logs(action, created_at);
     CREATE INDEX IF NOT EXISTS idx_sessions_user_revoked ON sessions(user_id, revoked_at);
   `);
+
+  // Safe brand placeholder migration: only update untouched legacy defaults
+  db.prepare(`
+    UPDATE bot_settings
+    SET nickname = '{SERVER_NAME} Bot'
+    WHERE id = 1 AND nickname = 'HyperCity Bot'
+  `).run();
+  db.prepare(`
+    UPDATE bot_settings
+    SET presence_text = 'Watching over {SERVER_NAME}'
+    WHERE id = 1 AND presence_text = 'Watching over the city'
+  `).run();
+  db.prepare(`
+    UPDATE server_settings
+    SET maintenance_message = '{SERVER_NAME} is undergoing scheduled maintenance. Please check back soon.'
+    WHERE id = 1 AND (
+      maintenance_message IS NULL
+      OR maintenance_message = 'HyperCity is undergoing scheduled maintenance. Please check back soon.'
+    )
+  `).run();
+  // Safe migration: ensure sessions.platform exists on legacy DBs
+  const sessionCols = db.prepare('PRAGMA table_info(sessions)').all().map(c => c.name);
+  if (!sessionCols.includes('platform')) {
+    db.exec(`ALTER TABLE sessions ADD COLUMN platform TEXT NOT NULL DEFAULT 'web'`);
+  }
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_sessions_user_platform_revoked ON sessions(user_id, platform, revoked_at)`);
+
+  // Seed data_versions topics and attach SQLite triggers for automatic sync tracking
+  const syncTopics = [
+    'dashboard', 'members', 'moderation', 'events', 'warboard',
+    'hero_images', 'flag_calls', 'attack_plans', 'roles', 'users',
+    'bot', 'translations', 'settings', 'notifications', 'sessions',
+  ];
+  const seedTopicStmt = db.prepare(`INSERT OR IGNORE INTO data_versions (topic, version) VALUES (?, 1)`);
+  for (const topic of syncTopics) seedTopicStmt.run(topic);
+
+  const tableTopicMap = [
+    ['announcements', 'dashboard'],
+    ['members', 'members'],
+    ['member_notes', 'members'],
+    ['warnings', 'moderation'],
+    ['bans', 'moderation'],
+    ['timeouts', 'moderation'],
+    ['events', 'events'],
+    ['warboard_buildings', 'warboard'],
+    ['warboard_garrison', 'warboard'],
+    ['warboard_external_players', 'warboard'],
+    ['warboard_ungarrisoned', 'warboard'],
+    ['warboard_logs', 'warboard'],
+    ['player_stats', 'warboard'],
+    ['player_hero_images', 'hero_images'],
+    ['warboard_flag_settings', 'flag_calls'],
+    ['warboard_flag_messages', 'flag_calls'],
+    ['warboard_flag_buttons', 'flag_calls'],
+    ['warboard_flag_votes', 'flag_calls'],
+    ['attack_plans', 'attack_plans'],
+    ['attack_plan_backups', 'attack_plans'],
+    ['roles', 'roles'],
+    ['role_permissions', 'roles'],
+    ['users', 'users'],
+    ['user_roles', 'users'],
+    ['bot_settings', 'bot'],
+    ['bot_commands', 'bot'],
+    ['scheduled_tasks', 'bot'],
+    ['translations', 'translations'],
+    ['settings', 'settings'],
+    ['server_settings', 'settings'],
+    ['user_preferences', 'settings'],
+    ['notifications', 'notifications'],
+    ['sessions', 'sessions'],
+  ];
+  for (const [tbl, topic] of tableTopicMap) {
+    for (const op of ['INSERT', 'UPDATE', 'DELETE']) {
+      const trigName = `trg_dv_${tbl}_${op.toLowerCase()}`;
+      const extraDashboard = tbl === 'events' || tbl === 'notifications'
+        ? `UPDATE data_versions SET version = version + 1, updated_at = datetime('now') WHERE topic = 'dashboard';`
+        : '';
+      db.exec(`
+        CREATE TRIGGER IF NOT EXISTS ${trigName}
+        AFTER ${op} ON ${tbl}
+        BEGIN
+          UPDATE data_versions SET version = version + 1, updated_at = datetime('now') WHERE topic = '${topic}';
+          ${extraDashboard}
+        END;
+      `);
+    }
+  }
 }
 init();
 
@@ -138,8 +225,8 @@ const logOwnerAction = db.prepare(
 
 // ---------- Sessions (refresh tokens) ----------
 const createSession = db.prepare(`
-  INSERT INTO sessions (user_id, refresh_token_hash, device_type, browser, os, user_agent, ip_address, country, remember, expires_at)
-  VALUES (@user_id, @refresh_token_hash, @device_type, @browser, @os, @user_agent, @ip_address, @country, @remember, @expires_at)
+  INSERT INTO sessions (user_id, refresh_token_hash, device_type, browser, os, user_agent, ip_address, country, remember, platform, expires_at)
+  VALUES (@user_id, @refresh_token_hash, @device_type, @browser, @os, @user_agent, @ip_address, @country, @remember, @platform, @expires_at)
 `);
 
 const getSessionById = db.prepare('SELECT * FROM sessions WHERE id = ?');
@@ -159,14 +246,14 @@ function getSessionByRawToken(hash) {
 }
 
 const listActiveSessions = db.prepare(`
-  SELECT id, device_type, browser, os, user_agent, ip_address, country, created_at, last_used_at, expires_at
+  SELECT id, device_type, browser, os, user_agent, ip_address, country, platform, created_at, last_used_at, expires_at
   FROM sessions
   WHERE user_id = ? AND revoked_at IS NULL AND expires_at > datetime('now')
   ORDER BY last_used_at DESC
 `);
 
 const listAllActiveSessions = db.prepare(`
-  SELECT s.id, s.user_id, u.username, s.device_type, s.browser, s.os, s.ip_address, s.created_at, s.last_used_at
+  SELECT s.id, s.user_id, u.username, s.device_type, s.browser, s.os, s.ip_address, s.platform, s.created_at, s.last_used_at
   FROM sessions s JOIN users u ON u.id = s.user_id
   WHERE s.revoked_at IS NULL AND s.expires_at > datetime('now')
   ORDER BY s.last_used_at DESC
@@ -446,6 +533,59 @@ function cleanupSessions() {
   return result.changes;
 }
 
+// ---------- Data versions & mobile OAuth helpers ----------
+function getDataVersions() {
+  return db.prepare('SELECT topic, version, updated_at FROM data_versions ORDER BY topic ASC').all();
+}
+
+function bumpDataVersion(topic) {
+  db.prepare(`
+    INSERT INTO data_versions (topic, version, updated_at)
+    VALUES (?, 1, datetime('now'))
+    ON CONFLICT(topic) DO UPDATE SET version = version + 1, updated_at = datetime('now')
+  `).run(topic);
+}
+
+function createOauthAppState({ state, isApp, codeChallenge, remember, promptMode }) {
+  db.prepare(`DELETE FROM oauth_app_states WHERE expires_at <= datetime('now')`).run();
+  db.prepare(`
+    INSERT INTO oauth_app_states (state, is_app, code_challenge, remember, prompt_mode, retried, expires_at)
+    VALUES (?, ?, ?, ?, ?, 0, datetime('now', '+10 minutes'))
+  `).run(state, isApp ? 1 : 0, codeChallenge || null, remember ? 1 : 0, promptMode || 'default');
+}
+
+function getOauthAppState(state) {
+  if (!state) return null;
+  return db.prepare(`SELECT * FROM oauth_app_states WHERE state = ? AND expires_at > datetime('now')`).get(state) || null;
+}
+
+function markOauthStateRetried(state) {
+  db.prepare(`UPDATE oauth_app_states SET retried = 1, prompt_mode = 'default' WHERE state = ?`).run(state);
+}
+
+function consumeOauthAppState(state) {
+  const row = getOauthAppState(state);
+  if (row) db.prepare(`DELETE FROM oauth_app_states WHERE state = ?`).run(state);
+  return row;
+}
+
+function createAppAuthCode({ code, userId, codeChallenge, remember }) {
+  db.prepare(`DELETE FROM app_auth_codes WHERE expires_at <= datetime('now') OR used = 1`).run();
+  db.prepare(`
+    INSERT INTO app_auth_codes (code, user_id, code_challenge, remember, used, expires_at)
+    VALUES (?, ?, ?, ?, 0, datetime('now', '+60 seconds'))
+  `).run(code, userId, codeChallenge, remember ? 1 : 0);
+}
+
+function consumeAppAuthCode(code) {
+  return db.transaction((c) => {
+    const row = db.prepare(`SELECT * FROM app_auth_codes WHERE code = ? AND used = 0 AND expires_at > datetime('now')`).get(c);
+    if (!row) return null;
+    const upd = db.prepare(`UPDATE app_auth_codes SET used = 1 WHERE code = ? AND used = 0`).run(c);
+    return upd.changes === 1 ? row : null;
+  })(code);
+}
+
 module.exports = {
   db,
   DB_PATH,
@@ -525,5 +665,13 @@ module.exports = {
   countOwners,
   isProtectedRole,
   ensureOwnerExists,
-    cleanupSessions,
+  cleanupSessions,
+  getDataVersions,
+  bumpDataVersion,
+  createOauthAppState,
+  getOauthAppState,
+  markOauthStateRetried,
+  consumeOauthAppState,
+  createAppAuthCode,
+  consumeAppAuthCode,
 };

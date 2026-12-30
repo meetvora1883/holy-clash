@@ -17,7 +17,7 @@
             <h3 class="section-title">Bot Configuration</h3>
             <div class="field">
               <label>Bot Nickname</label>
-              <input type="text" value="<%= botSettings.nickname || 'HyperCity Bot' %>" />
+              <input type="text" value="<%= resolveServerName(botSettings.nickname || '{SERVER_NAME} Bot') %>" />
             </div>
             <div class="field">
               <label>Status</label>
@@ -30,7 +30,7 @@
             </div>
             <div class="field">
               <label>Presence Text</label>
-              <input type="text" value="<%= botSettings.presence_text || 'Watching over the city' %>" />
+              <input type="text" value="<%= resolveServerName(botSettings.presence_text || 'Watching over {SERVER_NAME}') %>" />
             </div>
             <button class="btn btn-primary btn-sm">Save Bot Settings</button>
           </div>

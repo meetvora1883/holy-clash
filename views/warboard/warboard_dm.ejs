@@ -243,7 +243,7 @@
                   <div class="dmc-dp-message">
                     <img class="dmc-dp-avatar" src="/images/avatars/default.png" alt="">
                     <div class="dmc-dp-body">
-                      <div class="dmc-dp-name">HyperCity Bot <span class="dmc-dp-bot-tag">BOT</span> <span class="dmc-dp-time" id="dmcPreviewTime"></span></div>
+                      <div class="dmc-dp-name"><%= brand?.serverName || 'HOLY CLASH' %> Bot <span class="dmc-dp-bot-tag">BOT</span> <span class="dmc-dp-time" id="dmcPreviewTime"></span></div>
                       <div class="dmc-dp-text" id="dmcPreviewText">Your message preview will appear here…</div>
                       <div class="dmc-dp-embed" id="dmcPreviewEmbed" style="display:none;">
                         <div class="dmc-dp-embed-title" id="dmcPreviewEmbedTitle"></div>
@@ -473,7 +473,7 @@
   <%- include('../partials/scripts') %>
   <script>
     window.__ENV__ = window.__ENV__ || {};
-    window.__ENV__.MAX_DM_ATTACHMENT_SIZE = <%- process.env.MAX_HERO_IMAGE_SIZE || 8 * 1024 * 1024 %>;
+    window.__ENV__.MAX_DM_ATTACHMENT_SIZE = <%- (typeof envConfig !== 'undefined' && envConfig.MAX_HERO_IMAGE_SIZE) || (typeof process !== 'undefined' && process.env && process.env.MAX_HERO_IMAGE_SIZE) || 8 * 1024 * 1024 %>;
     window.currentUser = <%- JSON.stringify(user || {}) %>;
     window.csrfToken = window.__CSRF_TOKEN__ || '';
   </script>

@@ -7,14 +7,17 @@
   <%- include('partials/loading-screen') %>
   <div class="page">
     <nav class="splash-nav">
-      <div class="brand"><span class="dot"></span> Arise To Light</div>
+      <div class="brand" style="display:flex;align-items:center;gap:10px;">
+        <img src="/icons/icon-96x96.png" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover;border:1px solid rgba(245,196,81,0.5);" />
+        <span><%= brand?.serverName || 'HOLY CLASH' %></span>
+      </div>
       <a href="<%= domain %>/auth/discord" class="btn btn-primary btn-sm">Login</a>
     </nav>
 
     <div class="splash-hero">
-      <div class="splash-eyebrow">Guild dashboard &amp; control room</div>
-      <h1>Run your Discord server<br />like a premium SaaS application.</h1>
-      <p>Analytics, moderation, events, bot management — all in one glassmorphic control panel. Designed for Discord admins and bot developers.</p>
+      <div class="splash-eyebrow"><%= brand?.tagline || 'Guild dashboard and control room' %></div>
+      <h1><%= brand?.serverName || 'HOLY CLASH' %><br />Guild Command &amp; Control.</h1>
+      <p>Warboard, attack plans, flag calls, analytics, moderation, events, and Discord bot management — unified in one command center.</p>
 
       <% if (loginFailed) { %>
         <div style="margin-bottom: 20px; padding: 12px 16px; background: rgba(255,107,107,0.15); border: 1px solid rgba(255,107,107,0.3); border-radius: 10px; color: #ff9a9a; font-size: 0.88rem;">

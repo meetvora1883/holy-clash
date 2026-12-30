@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const router = express.Router();
 const { db, DB_PATH, recordBackup, listBackups, deleteBackupRecord, getBackup, auditLog } = require('../../db');
+const { getBrand } = require('../../config/brand');
 const { requirePermission } = require('../../middleware/roles');
 
 const BACKUP_DIR = path.join(__dirname, '..', '..', 'db', 'backups');
@@ -15,7 +16,8 @@ router.get('/', (req, res) => {
 });
 
 router.post('/', async (req, res) => {
-  const filename = `hypercity-backup-${Date.now()}.sqlite`;
+  const slug = getBrand().shortName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'holy-clash';
+  const filename = `${slug}-backup-${Date.now()}.sqlite`;
   const destPath = path.join(BACKUP_DIR, filename);
   try {
     // better-sqlite3's built-in backup() is safe to run against a live,

@@ -204,7 +204,7 @@
                   <h4><%= t['settings.general'] || 'General Settings' %></h4>
                   <div class="setting-row">
                     <label><%= t['settings.dashboard_name'] || 'Dashboard Name' %></label>
-                    <input type="text" id="app-name" placeholder="HyperCity" />
+                    <input type="text" id="app-name" placeholder="<%= brand?.serverName || 'HOLY CLASH' %>" />
                   </div>
                   <div class="setting-row">
                     <label><%= t['settings.default_language'] || 'Default Language' %></label>
@@ -468,9 +468,11 @@
 
       // ---- Apply dashboard name ----
       function applyAppName(name) {
+        const fallbackName = (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH';
+        const effectiveName = name || fallbackName;
         const brandTexts = document.querySelectorAll('.sidebar-brand .brand-text');
-        brandTexts.forEach(el => { if (el) el.textContent = name || 'HyperCity'; });
-        if (name) document.title = name + ' Dashboard';
+        brandTexts.forEach(el => { if (el) el.textContent = effectiveName; });
+        if (effectiveName) document.title = effectiveName + ' Dashboard';
       }
 
       // ---- Load settings ----
@@ -533,8 +535,9 @@
             ], data.global.dateFormat || 'MM/DD/YYYY', 'Select Date Format', false);
 
             // General
-            document.getElementById('app-name').value = globalSettings.appName || 'HyperCity';
-            applyAppName(globalSettings.appName);
+            const fallbackName = (window.__BRAND__ && window.__BRAND__.serverName) || 'HOLY CLASH';
+            document.getElementById('app-name').value = globalSettings.appName || fallbackName;
+            applyAppName(globalSettings.appName || fallbackName);
 
             // Appearance
             document.getElementById('accent-color').value = globalSettings.accentColor || '#5865f2';
@@ -542,7 +545,7 @@
 
             // Maintenance
             document.getElementById('maintenance-mode').checked = globalSettings.maintenance_mode || false;
-            document.getElementById('maintenance-message').value = globalSettings.maintenance_message || 'HyperCity is undergoing scheduled maintenance.';
+            document.getElementById('maintenance-message').value = globalSettings.maintenance_message || `${fallbackName} is undergoing scheduled maintenance.`;
 
             // Security
             document.getElementById('rate-limiting').checked = globalSettings.rateLimiting || false;

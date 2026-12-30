@@ -20,7 +20,7 @@ const express = require('express');
 const compression = require('compression');
 const cookieParser = require('cookie-parser');
 const session = require('express-session');
-const SQLiteStore = require('connect-sqlite3')(session);
+const SQLiteStore = require('./db/sessionStore')(session);
 const { Server } = require('socket.io');
 const { Client, GatewayIntentBits, Collection } = require('discord.js');
 
@@ -57,8 +57,9 @@ const attachSettings = require('./middleware/settings');
 const { translationMiddleware, reloadTranslations } = require('./middleware/translations');
 const maintenanceCheck = require('./middleware/maintenance');
 const csrfProtection = require('./middleware/csrf');
-const { initSockets } = require('./sockets');
+const { initSockets, startDataVersionWatcher } = require('./sockets');
 const { requirePermission } = require('./middleware/roles');
+const { appRenderMiddleware } = require('./middleware/appMode');
 
 // ── API Logger ──
 const { apiLogger, requestId } = require('./middleware/apiLogger');
@@ -87,6 +88,7 @@ const dbApi = require('./routes/api/db');
 const warboardApi = require('./routes/api/warboard');
 const dmApi = require('./routes/api/dm');
 const commandsApi = require('./routes/api/commands');
+const syncApi = require('./routes/api/sync');
 const attackPlansApi = require('./routes/attack-plans');
 const flagCallsApi = require('./routes/api/flag_calls');
 const { setupFlagCallInteractions } = require('./routes/api/flag_calls');
@@ -96,6 +98,7 @@ const { syncGuildMembers } = require('./routes/api/warboard');
 const securityHeaders = require('./middleware/security-headers');
 const { apiRateLimiter, authRateLimiter, blockIfFlagged } = require('./middleware/rate-limit');
 const securityRoutes = require('./routes/security');
+const { getBrand, getAppConfig, resolveServerName } = require('./config/brand');
 
 // ── Button Handlers ──
 const buttonHandlers = [
@@ -130,7 +133,10 @@ if (process.env.USE_SSL === 'true') {
   console.log(color.cyan('🌐 Starting in HTTP mode...'));
 }
 
-const io = new Server(server);
+const io = new Server(server, {
+  transports: ['polling', 'websocket'],
+  allowUpgrades: true,
+});
 
 // Export io for other modules
 module.exports.io = io;
@@ -145,6 +151,62 @@ if (
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+app.locals.brand = getBrand();
+app.locals.resolveServerName = resolveServerName;
+
+app.use((req, res, next) => {
+  const brand = getBrand();
+  app.locals.brand = brand;
+  res.locals.brand = brand;
+  res.locals.resolveServerName = resolveServerName;
+  res.locals.envConfig = {
+    MAX_HERO_IMAGE_SIZE: Number(process.env.MAX_HERO_IMAGE_SIZE) || 5 * 1024 * 1024,
+    DISCORD_GUILD_ID: process.env.DISCORD_GUILD_ID || '',
+  };
+  next();
+});
+
+// Public dynamic PWA manifest (served from brand config before static fallback)
+app.get('/manifest.json', (req, res) => {
+  const brand = getBrand();
+  res.setHeader('Cache-Control', 'no-cache');
+  res.json({
+    lang: 'en',
+    dir: 'ltr',
+    id: '/',
+    name: brand.serverName,
+    short_name: brand.shortName,
+    description: brand.tagline,
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait-primary',
+    background_color: '#07050f',
+    theme_color: '#0a0716',
+    prefer_related_applications: false,
+    categories: ['productivity'],
+    icons: [
+      {
+        src: '/icons/icon-192x192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any maskable',
+      },
+      {
+        src: '/icons/icon-512x512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any maskable',
+      },
+    ],
+  });
+});
+
+// Public app config endpoint for Android app connect screen & brand sync
+app.get('/app/config', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(getAppConfig());
+});
 
 app.use(compression());
 app.use(express.json());
@@ -193,6 +255,7 @@ app.use(attachSettings);
 app.use(translationMiddleware);
 
 app.use(securityHeaders);
+app.use(appRenderMiddleware);
 
 app.use(csrfProtection);
 app.use(maintenanceCheck);
@@ -231,6 +294,7 @@ app.use('/api/warboard', requireAuth, dmApi);
 app.use('/api/warboard/flags', requireAuth, flagCallsApi);
 app.use('/api/attack-plans', requireAuth, attackPlansApi);
 app.use('/api/commands', requireAuth, commandsApi.router);
+app.use('/api/sync', requireAuth, syncApi);
 
 app.use('/api', apiRateLimiter());
 
@@ -241,8 +305,8 @@ app.use('/auth/login', authRateLimiter());
 app.get('/attack-plans', requireAuth, requirePermission('view_attack_plans'), (req, res) => {
   res.render('attack-plans', {
     user: req.user,
-    csrfToken: req.session?.csrfToken || '',
-    t: req.t || {},
+    csrfToken: res.locals.csrfToken || '',
+    t: res.locals.t || {},
     active: 'attack-plans'
   });
 });
@@ -259,6 +323,7 @@ app.use((req, res) => {
 });
 
 initSockets(io);
+startDataVersionWatcher(io);
 app.set('io', io);
 
 // ── Seed commands on startup ──
@@ -268,8 +333,9 @@ seedCommands();
 const PORT = process.env.PORT || 6297;
 const HOST = process.env.HOST || '0.0.0.0';
 server.listen(PORT, HOST, () => {
+  const brand = getBrand();
   console.log(`\n╔════════════════════════════════════════╗`);
-  console.log(`║  🎪 HyperCity Dashboard Starting  🎪  ║`);
+  console.log(`║  ⚔️  ${brand.serverName} Dashboard Starting  ⚔️`);
   console.log(`╠════════════════════════════════════════╣`);
   console.log(`║  URL: ${process.env.DOMAIN || `http://localhost:${PORT}`}`);
   console.log(`║  Port: ${PORT}`);
@@ -285,6 +351,16 @@ server.listen(PORT, HOST, () => {
   syncGuildMembers();
   setInterval(syncGuildMembers, 5 * 60 * 1000);
   console.log(color.gray('[Warboard] Guild member sync scheduled every 5 minutes.'));
+
+  // Optional built-in Node.js relay client (useful on Node.js Pterodactyl hosting)
+  if (process.env.RELAY_URL && process.env.RELAY_SECRET && process.env.RELAY_AUTO_START !== '0') {
+    try {
+      const { startRelayClient } = require('./relay/relay_client');
+      startRelayClient({ localUrl: process.env.LOCAL_URL || `http://127.0.0.1:${PORT}` });
+    } catch (err) {
+      console.error(color.red('[Relay-JS] Failed to auto-start relay client:'), err.message);
+    }
+  }
 });
 
 // ============================================================

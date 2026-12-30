@@ -5,10 +5,10 @@
   <link rel="stylesheet" href="/css/flag-calls.css">
   <!-- Pickr Monolith (local) -->
   <link rel="stylesheet" href="/css/monolith.min.css">
-  <!-- SortableJS -->
-  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
-  <!-- Emoji Button (reliable, no remote database) -->
-  <script src="https://cdn.jsdelivr.net/npm/@joeattardi/emoji-button@4.6.4/dist/index.min.js"></script>
+  <!-- SortableJS (local) -->
+  <script src="/vendor/sortablejs/Sortable.min.js"></script>
+  <!-- Emoji Button (local) -->
+  <script src="/vendor/emoji-button/index.min.js"></script>
   <style>
     /* ----- Reset / Base ----- */
     * {
@@ -1699,8 +1699,8 @@ body,
           </div>
           <div class="discord-preview">
             <div class="header">
-              <div class="avatar">H</div>
-              <span class="name">HyperCity Bot</span>
+              <div class="avatar"><%= (brand?.shortName || 'HC').charAt(0).toUpperCase() %></div>
+              <span class="name"><%= brand?.serverName || 'HOLY CLASH' %> Bot</span>
               <span class="timestamp" id="previewTimestamp">Today at 5:32 PM</span>
             </div>
             <div class="embed" id="previewEmbed">
@@ -1839,7 +1839,7 @@ body,
   <script src="/js/pickr.min.js"></script>
   <script>
     window.__CSRF_TOKEN__ = '<%- csrfToken %>';
-    window.__DISCORD_GUILD_ID__ = '<%- process.env.DISCORD_GUILD_ID || "" %>';
+    window.__DISCORD_GUILD_ID__ = '<%- (typeof envConfig !== 'undefined' && envConfig.DISCORD_GUILD_ID) || (typeof process !== 'undefined' && process.env && process.env.DISCORD_GUILD_ID) || "" %>';
   </script>
   <script src="/js/dropdown.js"></script>
   <script src="/js/flag-calls.js"></script>
