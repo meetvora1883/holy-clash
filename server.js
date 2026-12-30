@@ -57,8 +57,9 @@ const attachSettings = require('./middleware/settings');
 const { translationMiddleware, reloadTranslations } = require('./middleware/translations');
 const maintenanceCheck = require('./middleware/maintenance');
 const csrfProtection = require('./middleware/csrf');
-const { initSockets } = require('./sockets');
+const { initSockets, startDataVersionWatcher } = require('./sockets');
 const { requirePermission } = require('./middleware/roles');
+const { appRenderMiddleware } = require('./middleware/appMode');
 
 // ── API Logger ──
 const { apiLogger, requestId } = require('./middleware/apiLogger');
@@ -87,6 +88,7 @@ const dbApi = require('./routes/api/db');
 const warboardApi = require('./routes/api/warboard');
 const dmApi = require('./routes/api/dm');
 const commandsApi = require('./routes/api/commands');
+const syncApi = require('./routes/api/sync');
 const attackPlansApi = require('./routes/attack-plans');
 const flagCallsApi = require('./routes/api/flag_calls');
 const { setupFlagCallInteractions } = require('./routes/api/flag_calls');
@@ -246,6 +248,7 @@ app.use(attachSettings);
 app.use(translationMiddleware);
 
 app.use(securityHeaders);
+app.use(appRenderMiddleware);
 
 app.use(csrfProtection);
 app.use(maintenanceCheck);
@@ -284,6 +287,7 @@ app.use('/api/warboard', requireAuth, dmApi);
 app.use('/api/warboard/flags', requireAuth, flagCallsApi);
 app.use('/api/attack-plans', requireAuth, attackPlansApi);
 app.use('/api/commands', requireAuth, commandsApi.router);
+app.use('/api/sync', requireAuth, syncApi);
 
 app.use('/api', apiRateLimiter());
 
@@ -294,8 +298,8 @@ app.use('/auth/login', authRateLimiter());
 app.get('/attack-plans', requireAuth, requirePermission('view_attack_plans'), (req, res) => {
   res.render('attack-plans', {
     user: req.user,
-    csrfToken: req.session?.csrfToken || '',
-    t: req.t || {},
+    csrfToken: res.locals.csrfToken || '',
+    t: res.locals.t || {},
     active: 'attack-plans'
   });
 });
@@ -312,6 +316,7 @@ app.use((req, res) => {
 });
 
 initSockets(io);
+startDataVersionWatcher(io);
 app.set('io', io);
 
 // ── Seed commands on startup ──

@@ -1,5 +1,6 @@
 const { verifyAccessToken, signAccessToken, hashToken, ACCESS_TOKEN_MAX_AGE_MS } = require('../utils/tokens');
 const { getUserById, getUserRoles, getUserPermissions, isOwner, getHighestRolePosition, getGlobalSettings, getSessionByRawToken } = require('../db');
+const { isAppRequest } = require('./appMode');
 
 function parseUtcDate(str) {
   if (!str) return new Date(0);
@@ -83,7 +84,7 @@ function requireAuth(req, res, next) {
     res.locals.user = user || null;
 
     if (!user) {
-      if (req.originalUrl.startsWith('/api/')) {
+      if (req.originalUrl.startsWith('/api/') || isAppRequest(req)) {
         return res.status(401).json({ error: 'Not authenticated', code });
       }
       return res.redirect(code === 'BANNED' ? '/?banned=1' : '/?authRequired=1');

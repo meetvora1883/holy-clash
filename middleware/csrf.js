@@ -11,7 +11,7 @@ function csrfProtection(req, res, next) {
   }
   res.locals.csrfToken = req.session.csrfToken;
 
-  if (SAFE_METHODS.has(req.method)) {
+  if (SAFE_METHODS.has(req.method) || req.path === '/auth/app/exchange') {
     return next();
   }
 
