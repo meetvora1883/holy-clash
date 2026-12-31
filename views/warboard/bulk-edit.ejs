@@ -12,10 +12,9 @@
             display: none;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 0, 0, 0.72);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            z-index: 999999;
+            padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+            background: rgba(5, 4, 14, 0.78);
+            z-index: 10000;
         }
         .hc-modal-overlay.open {
             display: flex !important;

@@ -188,4 +188,28 @@ describe('APK startup & loading screen dismissal', () => {
     assert.match(introHtml, /withBase\('\/app\/config'\)/);
     assert.match(introHtml, /withBase\('\/auth\/status'\)/);
   });
+
+  it('Modals force opaque child box rendering without nested backdrop-filter and confirmationModal toggles display:flex', () => {
+    const styleCss = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'style.css'), 'utf8');
+    const confirmPartial = fs.readFileSync(
+      path.join(__dirname, '..', 'views', 'partials', 'confirmation-modal.ejs'),
+      'utf8'
+    );
+    const warboardLogs = fs.readFileSync(
+      path.join(__dirname, '..', 'views', 'warboard', 'warboard_logs.ejs'),
+      'utf8'
+    );
+    const rendererJs = fs.readFileSync(
+      path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'assets', 'app', 'app-renderer.js'),
+      'utf8'
+    );
+    const appShellJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app-shell.js'), 'utf8');
+
+    assert.doesNotMatch(confirmPartial, /id="confirmationModal"[^>]*style="display:\s*none/i, 'confirmation-modal.ejs should not hardcode inline display:none');
+    assert.doesNotMatch(warboardLogs, /<div[^>]*id="confirmationModal"/, 'warboard_logs.ejs must not duplicate #confirmationModal');
+    assert.match(appShellJs, /this\.el\.style\.display\s*=\s*'flex'/, 'confirmModal.open must explicitly set flex');
+    assert.match(styleCss, /backdrop-filter:\s*none\s*!important/, 'open modal boxes must disable nested backdrop-filter');
+    assert.match(styleCss, /\.topbar\s+\.icon-btn[\s\S]*overflow:\s*visible\s*!important/, 'topbar icon buttons must not clip notification badges');
+    assert.match(rendererJs, /body\s*\{\s*padding-top:\s*0\s*!important/, 'Android polish must not double-pad body top above sticky header');
+  });
 });

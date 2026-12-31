@@ -157,6 +157,9 @@
 
   // ---------- Command palette (Ctrl+K) ----------
   const cmdkOverlay = document.getElementById('cmdk-overlay');
+  if (cmdkOverlay && cmdkOverlay.parentElement !== document.body) {
+    document.body.appendChild(cmdkOverlay);
+  }
   const cmdkInput = document.getElementById('cmdk-input');
   const cmdkResults = document.getElementById('cmdk-results');
   const cmdkTrigger = document.getElementById('cmdk-trigger');
@@ -276,6 +279,7 @@
       });
       // Ensure modal is hidden initially
       this.el.classList.remove('open');
+      this.el.style.display = 'none';
     },
 
     open(options) {
@@ -304,15 +308,19 @@
           this.confirmBtn.style.cursor = 'pointer';
         }
       }
+      this.el.style.display = 'flex';
       this.el.classList.add('open');
       document.body.style.overflow = 'hidden';
+      syncModalScrollLock();
     },
 
     close() {
       if (!this.el) return;
       this.el.classList.remove('open');
+      this.el.style.display = 'none';
       document.body.style.overflow = '';
       this.callback = null;
+      syncModalScrollLock();
     }
   };
 
