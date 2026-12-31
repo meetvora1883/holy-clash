@@ -353,7 +353,11 @@ function reportInstall() {
 }
 
 // --- Report status on page load ---
-window.addEventListener('load', reportPWAStatus);
+if (document.readyState === 'complete') {
+  reportPWAStatus();
+} else {
+  window.addEventListener('load', reportPWAStatus, { once: true });
+}
 
 // Also report when display-mode changes
 const pwaMedia = window.matchMedia('(display-mode: standalone)');

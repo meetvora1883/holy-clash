@@ -39,13 +39,14 @@ function loadRelayConfig(overrides = {}) {
   const port = process.env.PORT || '3000';
   const localUrl = String(overrides.localUrl ?? process.env.LOCAL_URL ?? `http://127.0.0.1:${port}`).trim().replace(/\/+$/, '');
   const relayName = String(overrides.relayName ?? (process.env.RELAY_NAME || process.env.SERVER_NAME || 'HOLY CLASH')).trim();
-  const relayMount = String(overrides.relayMount ?? process.env.RELAY_MOUNT ?? '/').trim() || '/';
+  const relayMount = String(overrides.relayMount ?? (process.env.RELAY_MOUNT || process.env.RELAY_MOUNT_PATH || '/')).trim() || '/';
   const allowInsecureWs = overrides.allowInsecureWs ?? (process.env.RELAY_ALLOW_INSECURE_WS === '1');
   return { relayUrl, relaySecret, localUrl, relayName, relayMount, allowInsecureWs };
 }
 
 function decodeRequestBody(d) {
-  if (d.b64) return Buffer.from(d.b64, 'base64');
+  const b64 = d.body_b64 || d.b64;
+  if (b64) return Buffer.from(b64, 'base64');
   if (d.body !== undefined && d.body !== null) {
     return Buffer.isBuffer(d.body) ? d.body : Buffer.from(String(d.body), 'utf8');
   }

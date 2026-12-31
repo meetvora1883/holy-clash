@@ -53,7 +53,13 @@ class AssetInterceptor(
         if (!matchesLocal && !matchesServer) return null
 
         val rawPath = url.path ?: "/"
-        val path = if (rawPath.length > 1) rawPath.trimEnd('/') else rawPath
+        val basePath = if (matchesServer) configuredBasePath() else ""
+        val strippedPath = if (basePath.isNotEmpty() && (rawPath == basePath || rawPath.startsWith("$basePath/"))) {
+            rawPath.removePrefix(basePath).ifEmpty { "/" }
+        } else {
+            rawPath
+        }
+        val path = if (strippedPath.length > 1) strippedPath.trimEnd('/') else strippedPath
 
         // 1. App-internal assets (/__app/*)
         if (path == "/__app/entry") {
@@ -98,6 +104,12 @@ class AssetInterceptor(
 
     private fun isPageRoute(path: String): Boolean {
         return PAGE_ROUTES.contains(path) || PLAYER_HEROES_REGEX.matches(path)
+    }
+
+    private fun configuredBasePath(): String {
+        val saved = store.serverUrl
+        if (saved.isBlank()) return ""
+        return (Uri.parse(saved).path ?: "").trimEnd('/')
     }
 
     private fun isConfiguredServerOrigin(url: Uri): Boolean {

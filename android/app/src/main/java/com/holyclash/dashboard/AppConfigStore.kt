@@ -2,6 +2,7 @@ package com.holyclash.dashboard
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
 import org.json.JSONObject
 
 class AppConfigStore(context: Context) {
@@ -103,8 +104,10 @@ class AppConfigStore(context: Context) {
 
     fun toBootJson(isDebug: Boolean): String {
         val fullMode = !introPlayedOnce
+        val basePath = if (serverUrl.isBlank()) "" else (Uri.parse(serverUrl).path ?: "").trimEnd('/')
         return JSONObject().apply {
             put("serverUrl", serverUrl)
+            put("basePath", basePath)
             put("serverName", serverName)
             put("shortName", shortName)
             put("tagline", tagline)
