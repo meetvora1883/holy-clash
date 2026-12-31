@@ -214,10 +214,10 @@ width: var(--sidebar-w);
 flex-shrink: 0;
 position: fixed; top: 0; left: 0; bottom: 0;
 display: flex; flex-direction: column;
-background: rgba(9, 7, 20, 0.65);
+background: rgba(9, 7, 20, 0.92);
 border-right: 1px solid var(--glass-border);
 backdrop-filter: blur(18px);
-z-index: 40;
+z-index: 150;
 transition: width 0.25s ease, transform 0.3s ease;
 }
 body.sidebar-collapsed .sidebar { width: var(--sidebar-w-collapsed); }
@@ -264,21 +264,21 @@ cursor: pointer; align-self: flex-end;
 body.sidebar-collapsed .sidebar-collapse-btn i { transform: rotate(180deg); }
 
 .sidebar-backdrop {
-display: none; position: fixed; inset: 0; background: rgba(4,3,10,0.6); z-index: 35;
+display: none; position: fixed; inset: 0; background: rgba(4,3,10,0.6); z-index: 140;
 opacity: 0; transition: opacity 0.2s ease;
 }
 .sidebar-backdrop.visible { display: block; opacity: 1; }
 
 /* ---------- Topbar ---------- */
 .topbar {
-height: var(--topbar-h); flex-shrink: 0;
+min-height: var(--topbar-h); height: auto; flex-shrink: 0;
 width: 100%; max-width: 100%; box-sizing: border-box;
 display: flex; align-items: center; gap: 14px;
-padding: 0 22px;
-background: rgba(9, 7, 20, 0.55);
+padding: 10px 22px;
+background: rgba(9, 7, 20, 0.78);
 border-bottom: 1px solid var(--glass-border);
 backdrop-filter: blur(16px);
-position: sticky; top: 0; z-index: 30;
+position: sticky; top: 0; z-index: 80;
 }
 .icon-btn {
 width: 38px; height: 38px; border-radius: 10px;
@@ -321,10 +321,10 @@ font-family: var(--font-display); font-weight: 700; font-size: 0.8rem;
 }
 .user-menu-name { font-size: 0.86rem; font-weight: 500; }
 .user-menu-dropdown {
-position: absolute; right: 0; top: calc(100% + 10px); width: 200px;
-background: rgba(15,12,28,0.95); border: 1px solid var(--glass-border); border-radius: 12px;
+position: absolute; right: 0; top: calc(100% + 10px); width: 200px; max-width: calc(100vw - 24px);
+background: rgba(15,12,28,0.97); border: 1px solid var(--glass-border); border-radius: 12px;
 padding: 8px; opacity: 0; transform: translateY(-6px); pointer-events: none;
-transition: opacity 0.15s ease, transform 0.15s ease; backdrop-filter: blur(20px); z-index: 50;
+transition: opacity 0.15s ease, transform 0.15s ease; z-index: 120;
 }
 .user-menu-dropdown.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
 .user-menu-dropdown a, .user-menu-dropdown button {
@@ -336,9 +336,9 @@ text-decoration: none; background: none; border: none; cursor: pointer; font-fam
 
 /* ---------- Notification panel ---------- */
 .notif-panel {
-position: fixed; top: calc(var(--topbar-h) + 8px); right: 22px; width: 340px; max-height: 420px;
+position: fixed; top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 8px); right: 22px; width: 340px; max-width: calc(100vw - 24px); max-height: 420px;
 overflow-y: auto; background: rgba(15,12,28,0.97); border: 1px solid var(--glass-border);
-border-radius: 14px; padding: 16px; z-index: 60; backdrop-filter: blur(20px);
+border-radius: 14px; padding: 16px; z-index: 120;
 opacity: 0; transform: translateY(-8px); pointer-events: none; transition: opacity 0.15s ease, transform 0.15s ease;
 }
 .notif-panel.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
@@ -376,11 +376,10 @@ background: var(--accent-cyan); transform-origin: left; transition: transform li
 
 /* ---------- Command palette ---------- */
 .cmdk-overlay {
-position: fixed; inset: 0; background: rgba(4,3,10,0.65); z-index: 200;
-display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh;
-opacity: 0; pointer-events: none; transition: opacity 0.15s ease;
+position: fixed; inset: 0; background: rgba(4,3,10,0.75); z-index: 10050;
+display: none; align-items: flex-start; justify-content: center; padding: calc(12vh + env(safe-area-inset-top, 0px)) 14px 20px;
 }
-.cmdk-overlay.open { opacity: 1; pointer-events: auto; }
+.cmdk-overlay.open { display: flex; }
 .cmdk-box { width: 100%; max-width: 560px; padding: 6px; }
 .cmdk-input-wrap { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--glass-border); }
 .cmdk-input-wrap input {
@@ -536,7 +535,8 @@ th { color: var(--text-muted); font-weight: 500; font-size: 0.74rem; text-transf
 .sidebar-collapse-btn { display: none; }
 .bottom-nav { display: flex; }
 .page-content { padding-bottom: 96px; }
-.cmdk-trigger span { display: none; }
+.cmdk-trigger { flex: 1; min-width: 0; padding: 8px 12px; }
+.cmdk-trigger span { display: inline; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-trigger kbd { display: none; }
 .user-menu-name { display: none; }
 .notif-panel { right: 12px; left: 12px; width: auto; }
@@ -570,8 +570,13 @@ padding-right: 0 !important;
 .topbar {
 width: 100% !important;
 left: 0 !important;
+min-height: 60px !important;
+height: auto !important;
+padding-top: max(10px, env(safe-area-inset-top, 0px)) !important;
+padding-bottom: 10px !important;
 padding-left: 12px !important;
 padding-right: 12px !important;
+gap: 8px !important;
 box-sizing: border-box !important;
 margin-left: 0 !important;
 }
@@ -605,8 +610,78 @@ box-sizing: border-box !important;
 }
 
 /* ============================================================
+GLOBAL MODALS (safe compositing across Web & Android WebView)
+============================================================ */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(5, 4, 14, 0.78);
+  align-items: center;
+  justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.modal-overlay.open {
+  display: flex !important;
+}
+.modal-box {
+  background: #14102c;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+  width: 100%;
+  max-width: 560px;
+  max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  position: relative;
+  z-index: 2;
+  color: var(--text-primary);
+  margin: auto;
+  box-sizing: border-box;
+}
+/* Prevent Android WebView GPU compositing dropouts caused by nested backdrop-filter or opacity:0 traps */
+.modal-overlay.open,
+.selector-overlay.open,
+.might-modal-overlay.open,
+.hc-modal-overlay.open,
+.dm-completion-modal-overlay.open,
+.ap-modal-overlay:not([hidden]) {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+.modal-overlay.open .modal-box,
+.selector-overlay.open .selector-box,
+.might-modal-overlay.open .might-modal-box,
+.hc-modal-overlay.open .hc-modal-box,
+.dm-completion-modal-overlay.open .dm-completion-modal,
+.ap-modal-overlay:not([hidden]) .ap-modal,
+.modal[style*="display: flex"] .modal-box,
+.modal[style*="display: flex"] .modal-content {
+  opacity: 1 !important;
+  transform: none !important;
+  visibility: visible !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background-color: #14102c !important;
+  position: relative;
+  z-index: 2;
+}
+.modal {
+  z-index: 10000 !important;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+/* ============================================================
 CONFIRMATION MODAL (overrides for consistency)
 ============================================================ */
+#confirmationModal {
+  z-index: 10060 !important;
+}
 #confirmationModal .modal-box {
 background: var(--bg-2);
 border: 1px solid var(--glass-border);
@@ -714,6 +789,20 @@ display: inline-flex !important;
 align-items: center !important;
 justify-content: center !important;
 text-align: center !important;
+}
+.topbar .icon-btn,
+.topbar .user-menu-btn {
+overflow: visible !important;
+}
+.topbar .cmdk-trigger {
+justify-content: flex-start !important;
+text-align: left !important;
+}
+.modal-header .close-btn,
+.modal-close,
+.hc-modal-close,
+.ap-modal-close {
+flex-shrink: 0 !important;
 }
 
 /* Fix: Ensure the dynamic ripple div doesn't push text boxes or flex layouts around /

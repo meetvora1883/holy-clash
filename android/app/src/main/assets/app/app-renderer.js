@@ -203,15 +203,44 @@
   }
 
   function injectAndroidEnhancements(viewName) {
-    // 1. Safe-area & touch polish stylesheet
+    // 1. Safe-area, header, and modal compositing polish stylesheet
     if (!document.getElementById('hc-android-polish-style')) {
       const st = document.createElement('style');
       st.id = 'hc-android-polish-style';
       st.textContent = `
-        body { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-        .topbar { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
+        body { padding-top: 0 !important; padding-bottom: env(safe-area-inset-bottom, 0px); }
+        .topbar {
+          min-height: var(--topbar-h, 64px);
+          height: auto !important;
+          padding-top: max(10px, env(safe-area-inset-top, 0px)) !important;
+          padding-bottom: 10px !important;
+        }
         .sidebar { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
         #installAppBtn { display: none !important; }
+        .modal-overlay.open,
+        .selector-overlay.open,
+        .might-modal-overlay.open,
+        .hc-modal-overlay.open,
+        .dm-completion-modal-overlay.open,
+        .ap-modal-overlay:not([hidden]) {
+          opacity: 1 !important;
+          visibility: visible !important;
+        }
+        .modal-overlay.open .modal-box,
+        .selector-overlay.open .selector-box,
+        .might-modal-overlay.open .might-modal-box,
+        .hc-modal-overlay.open .hc-modal-box,
+        .dm-completion-modal-overlay.open .dm-completion-modal,
+        .ap-modal-overlay:not([hidden]) .ap-modal,
+        .modal[style*="display: flex"] .modal-box,
+        .modal[style*="display: flex"] .modal-content {
+          opacity: 1 !important;
+          transform: none !important;
+          visibility: visible !important;
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
+          background-color: #14102c !important;
+        }
       `;
       document.head.appendChild(st);
     }

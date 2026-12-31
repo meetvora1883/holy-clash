@@ -609,38 +609,34 @@
       display: none;
       position: fixed;
       inset: 0;
-      z-index: 1000;
+      z-index: 10000;
       align-items: center;
       justify-content: center;
-      padding: 20px;
-      background: rgba(0,0,0,0.7);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      padding: calc(16px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
+      background: rgba(5,4,14,0.78);
+      overflow-y: auto;
     }
     .modal-overlay.open {
       display: flex;
     }
     .modal-overlay .modal-box {
-      background: var(--bg-2);
+      background: #14102c;
       border: 1px solid var(--glass-border);
       border-radius: var(--radius);
       max-width: 750px;
       width: 100%;
-      max-height: 90vh;
+      max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
       position: relative;
+      z-index: 2;
       font-family: var(--font-body), sans-serif;
       color: var(--text-primary);
       scrollbar-width: thin;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      transform: scale(0.95);
-      transition: transform 0.25s ease, opacity 0.25s ease;
-      opacity: 0;
+      margin: auto;
     }
     .modal-overlay.open .modal-box {
-      transform: scale(1);
+      transform: none;
       opacity: 1;
     }
 
@@ -893,24 +889,7 @@
     </div>
   </div>
 
-  <!-- Confirmation Modal (inline – no external include) -->
-  <div class="modal-overlay" id="confirmationModal">
-    <div class="modal-box" style="max-width:420px; padding:0;">
-      <div class="modal-header" style="background: var(--bg-2); border-bottom: 1px solid var(--glass-border);">
-        <div class="left"><h3 id="confirmModalTitle" style="color: var(--text-primary); font-size:1.1rem;">Confirm</h3></div>
-        <button class="close-btn" id="confirmModalClose">&times;</button>
-      </div>
-      <div class="modal-body" style="padding:20px 24px;">
-        <p id="confirmModalMessage" style="margin:0 0 16px 0; color:var(--text-primary);"></p>
-        <div style="display:flex; justify-content:flex-end; gap:12px;">
-          <button class="btn btn-ghost" id="confirmModalCancel">Cancel</button>
-          <button class="btn btn-danger" id="confirmModalConfirm">Confirm</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Socket.IO and scripts -->
+  <!-- Socket.IO and scripts (confirmationModal provided cleanly by partials/scripts.ejs) -->
   <script src="/socket.io/socket.io.js"></script>
   <%- include('../partials/scripts') %>
 
