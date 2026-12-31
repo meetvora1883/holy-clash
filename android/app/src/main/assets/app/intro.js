@@ -135,6 +135,10 @@
     };
 
     const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) {
+      finish();
+      return { updateBrand() {}, finish };
+    }
     const dpr = Math.min(global.devicePixelRatio || 1, 2);
     let W = 0;
     let H = 0;

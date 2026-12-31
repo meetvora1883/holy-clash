@@ -159,6 +159,22 @@
         }
       } catch (_) {}
 
+      const basePath = (function () {
+        if (state.basePath) return String(state.basePath).replace(/\/+$/, '');
+        if (state.serverUrl) {
+          try { return new URL(state.serverUrl).pathname.replace(/\/+$/, ''); } catch (_) {}
+        }
+        return '';
+      })();
+
+      function withBase(p) {
+        const path = p.startsWith('/') ? p : '/' + p;
+        if (!basePath || path === basePath || path.startsWith(basePath + '/') || path.startsWith('/__app/')) {
+          return path;
+        }
+        return basePath + path;
+      }
+
       let introDone = false;
       let nextTarget = null;
       let brandChanged = false;
@@ -178,7 +194,7 @@
         try {
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), 3200);
-          const cfgRes = await fetch('/app/config', { cache: 'no-store', signal: ctrl.signal });
+          const cfgRes = await fetch(withBase('/app/config'), { cache: 'no-store', signal: ctrl.signal });
           clearTimeout(t);
           if (cfgRes.ok) {
             const cfg = await cfgRes.json();
@@ -195,18 +211,18 @@
         try {
           const ctrl2 = new AbortController();
           const t2 = setTimeout(() => ctrl2.abort(), 3200);
-          const authRes = await fetch('/auth/status', { cache: 'no-store', credentials: 'include', signal: ctrl2.signal });
+          const authRes = await fetch(withBase('/auth/status'), { cache: 'no-store', credentials: 'include', signal: ctrl2.signal });
           clearTimeout(t2);
           if (authRes.ok) {
             const auth = await authRes.json();
-            nextTarget = auth.authenticated ? '/dashboard' : '/';
+            nextTarget = withBase(auth.authenticated ? '/dashboard' : '/');
             tryProceed();
             return;
           }
         } catch (_) {}
 
         // Offline / server down: open dashboard shell (shows cached data + offline banner) or login
-        nextTarget = state.lastAuthenticated ? '/dashboard' : '/';
+        nextTarget = withBase(state.lastAuthenticated ? '/dashboard' : '/');
         tryProceed();
       })();
 

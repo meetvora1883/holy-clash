@@ -223,12 +223,20 @@
   // ---------- Loading screen fade-out ----------
   const loader = document.getElementById('hc-loading-screen');
   if (loader) {
-    window.addEventListener('load', () => {
+    const dismissLoader = () => {
+      if (loader.dataset.dismissed) return;
+      loader.dataset.dismissed = '1';
       setTimeout(() => {
         loader.classList.add('fade-out');
-        setTimeout(() => loader.remove(), 500);
-      }, 400);
-    });
+        setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
+      }, 150);
+    };
+    if (document.readyState === 'complete' || window.__HOLY_CLASH_APP__) {
+      dismissLoader();
+    } else {
+      window.addEventListener('load', dismissLoader, { once: true });
+      setTimeout(dismissLoader, 3500);
+    }
   }
 
   // ---------- Reusable Confirmation Modal ----------

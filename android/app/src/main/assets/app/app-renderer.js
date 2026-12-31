@@ -10,13 +10,101 @@
 (function (global) {
   global.__HOLY_CLASH_APP__ = true;
 
-  const currentPathAndQuery = location.pathname + location.search;
+  let bootState = {};
+  try {
+    if (global.AndroidBridge && typeof global.AndroidBridge.getBootState === 'function') {
+      bootState = JSON.parse(global.AndroidBridge.getBootState());
+    }
+  } catch (_) {}
+
   const origin = location.origin;
+  const basePath = (function () {
+    if (bootState.basePath) return String(bootState.basePath).replace(/\/+$/, '');
+    if (bootState.serverUrl) {
+      try { return new URL(bootState.serverUrl).pathname.replace(/\/+$/, ''); } catch (_) {}
+    }
+    return '';
+  })();
+
+  function withBase(p) {
+    const path = String(p || '/');
+    if (!path.startsWith('/')) return path;
+    if (!basePath || path === basePath || path.startsWith(basePath + '/') || path.startsWith('/__app/')) {
+      return path;
+    }
+    return basePath + path;
+  }
+
+  const logicalPath = (basePath && (location.pathname === basePath || location.pathname.startsWith(basePath + '/')))
+    ? (location.pathname.slice(basePath.length) || '/')
+    : location.pathname;
+  const currentPathAndQuery = logicalPath + location.search;
+  const fetchPathAndQuery = withBase(currentPathAndQuery);
+  const scopeOrigin = origin + basePath;
   let activeUserId = null;
   let renderedHash = null;
   let isOffline = false;
   let syncVersions = {};
   let permissionsHash = null;
+
+  function dismissHcLoadingScreen(immediate) {
+    const loader = document.getElementById('hc-loading-screen');
+    if (!loader || loader.dataset.dismissed) return;
+    loader.dataset.dismissed = '1';
+    if (immediate) {
+      loader.remove();
+      return;
+    }
+    loader.classList.add('fade-out');
+    setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
+  }
+
+  function renderEmptyErrorState(message) {
+    showSkeleton(false);
+    let box = document.getElementById('hc-offline-empty-state');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'hc-offline-empty-state';
+      box.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#07050f;display:flex;align-items:center;justify-content:center;padding:24px;';
+      document.body.appendChild(box);
+    }
+    box.innerHTML = '';
+    const card = document.createElement('div');
+    card.style.cssText = 'max-width:390px;width:100%;background:#14102c;border:1px solid rgba(245,196,81,0.34);border-radius:18px;padding:24px;text-align:center;color:#f2efff;box-shadow:0 20px 56px rgba(0,0,0,0.65);';
+    const title = document.createElement('h2');
+    title.style.cssText = 'margin:0 0 8px;font-size:1.2rem;';
+    title.textContent = 'Unable to Reach Server';
+    const desc = document.createElement('p');
+    desc.style.cssText = 'margin:0 0 18px;color:#b8b0d8;font-size:0.88rem;line-height:1.45;';
+    desc.textContent = message || 'Check your internet connection and verify the server is running.';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:10px;justify-content:center;flex-wrap:wrap;';
+
+    const retryBtn = document.createElement('button');
+    retryBtn.type = 'button';
+    retryBtn.textContent = 'Retry';
+    retryBtn.style.cssText = 'background:#f5c451;color:#161024;border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;';
+    retryBtn.addEventListener('click', () => {
+      box.remove();
+      showSkeleton(true);
+      refreshFromServer(true);
+    });
+
+    const changeBtn = document.createElement('button');
+    changeBtn.type = 'button';
+    changeBtn.textContent = 'Change Server';
+    changeBtn.style.cssText = 'background:rgba(255,255,255,0.1);color:#f2efff;border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:10px 16px;font-weight:600;cursor:pointer;';
+    changeBtn.addEventListener('click', () => {
+      global.AndroidBridge?.changeServer?.();
+    });
+
+    row.appendChild(retryBtn);
+    row.appendChild(changeBtn);
+    card.appendChild(title);
+    card.appendChild(desc);
+    card.appendChild(row);
+    box.appendChild(card);
+  }
 
   function showSkeleton(show) {
     const sk = document.getElementById('app-skeleton');
@@ -222,11 +310,23 @@
     }
 
     // 5. Clear IndexedDB on logout form submit
-    document.querySelectorAll('form[action="/auth/logout"]').forEach((form) => {
+    document.querySelectorAll('form[action$="/auth/logout"]').forEach((form) => {
       form.addEventListener('submit', async () => {
         try { await global.HolyClashDb.clearAll(); } catch (_) {}
       });
     });
+
+    // 6. Prefix root-relative links & forms when mounted on a subpath (e.g. /castle_hunt)
+    if (basePath) {
+      document.querySelectorAll('a[href^="/"]').forEach((a) => {
+        const href = a.getAttribute('href');
+        if (href) a.setAttribute('href', withBase(href));
+      });
+      document.querySelectorAll('form[action^="/"]').forEach((form) => {
+        const act = form.getAttribute('action');
+        if (act) form.setAttribute('action', withBase(act));
+      });
+    }
 
     // 6. Haptic feedback on nav taps
     document.querySelectorAll('.nav-item, .btn').forEach((el) => {
@@ -243,25 +343,27 @@
     global.__rawFetch = rawFetch;
 
     global.fetch = async function (input, init) {
-      const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      const rawUrl = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+      const cacheKeyUrl = (basePath && rawUrl.startsWith(basePath + '/')) ? rawUrl.slice(basePath.length) : rawUrl;
+      const networkInput = (typeof input === 'string' && input.startsWith('/')) ? withBase(input) : input;
       const method = (init && init.method ? init.method : 'GET').toUpperCase();
-      const isApiGet = method === 'GET' && urlStr.startsWith('/api/') && !urlStr.startsWith('/api/sync/');
+      const isApiGet = method === 'GET' && cacheKeyUrl.startsWith('/api/') && !cacheKeyUrl.startsWith('/api/sync/');
 
       try {
-        const res = await rawFetch(input, init);
+        const res = await rawFetch(networkInput, init);
         if (res.status === 401 && activeUserId) {
-          global.HolyClashDb.purgeScope(origin, activeUserId).catch(() => {});
+          global.HolyClashDb.purgeScope(scopeOrigin, activeUserId).catch(() => {});
         } else if (res.status === 403 && activeUserId) {
-          global.HolyClashDb.purgeScope(origin, activeUserId).catch(() => {});
+          global.HolyClashDb.purgeScope(scopeOrigin, activeUserId).catch(() => {});
         } else if (isApiGet && res.ok && activeUserId) {
           res.clone().json().then((data) => {
-            global.HolyClashDb.putApi(origin, activeUserId, urlStr, data).catch(() => {});
+            global.HolyClashDb.putApi(scopeOrigin, activeUserId, cacheKeyUrl, data).catch(() => {});
           }).catch(() => {});
         }
         return res;
       } catch (err) {
         if (isApiGet && activeUserId) {
-          const cached = await global.HolyClashDb.getApi(origin, activeUserId, urlStr).catch(() => null);
+          const cached = await global.HolyClashDb.getApi(scopeOrigin, activeUserId, cacheKeyUrl).catch(() => null);
           if (cached && cached.data !== undefined) {
             showOfflineBanner(true, cached.updatedAt);
             return new Response(JSON.stringify(cached.data), {
@@ -328,7 +430,24 @@
         if (sc.src) {
           el.src = sc.src;
           el.async = false;
-          el.onload = resolve;
+          el.onload = () => {
+            if (basePath && sc.src.includes('socket.io.js') && typeof global.io === 'function' && !global.io.__hcWrapped) {
+              const rawIo = global.io;
+              const wrappedIo = function (uri, opts) {
+                if (typeof uri === 'object' && uri !== null) {
+                  return rawIo(Object.assign({ path: basePath + '/socket.io/' }, uri));
+                }
+                if (uri === undefined) {
+                  return rawIo(Object.assign({ path: basePath + '/socket.io/' }, opts || {}));
+                }
+                return rawIo(uri, Object.assign({ path: basePath + '/socket.io/' }, opts || {}));
+              };
+              wrappedIo.__hcWrapped = true;
+              Object.assign(wrappedIo, rawIo);
+              global.io = wrappedIo;
+            }
+            resolve();
+          };
           el.onerror = resolve;
           document.body.appendChild(el);
         } else {
@@ -339,10 +458,15 @@
       });
     }
 
+    const emptyErr = document.getElementById('hc-offline-empty-state');
+    if (emptyErr) emptyErr.remove();
+
     // Trigger DOMContentLoaded-bound handlers if any script attached them after load
     document.dispatchEvent(new Event('DOMContentLoaded'));
     injectAndroidEnhancements(viewName);
     showSkeleton(false);
+    dismissHcLoadingScreen(false);
+    setTimeout(() => dismissHcLoadingScreen(true), 1200);
     applyOfflineWriteLocks(isOffline);
   }
 
@@ -377,12 +501,12 @@
   async function syncVersionsInBackground() {
     if (!activeUserId) return;
     try {
-      const res = await (global.__rawFetch || fetch)('/api/sync/versions', { cache: 'no-store', credentials: 'include' });
+      const res = await (global.__rawFetch || fetch)(withBase('/api/sync/versions'), { cache: 'no-store', credentials: 'include' });
       if (!res.ok) return;
       const data = await res.json();
       if (permissionsHash && data.permissionsHash && data.permissionsHash !== permissionsHash) {
         // Role or permission changed -> purge cached data cleanly
-        await global.HolyClashDb.purgeScope(origin, activeUserId);
+        await global.HolyClashDb.purgeScope(scopeOrigin, activeUserId);
         permissionsHash = data.permissionsHash;
         location.reload();
         return;
@@ -392,31 +516,36 @@
       syncVersions = data.versions || {};
       for (const [topic, ver] of Object.entries(syncVersions)) {
         if (prevVersions[topic] !== undefined && prevVersions[topic] !== ver) {
-          await global.HolyClashDb.purgeTopic(origin, activeUserId, topic);
+          await global.HolyClashDb.purgeTopic(scopeOrigin, activeUserId, topic);
         }
       }
-      await global.HolyClashDb.putMeta(origin, activeUserId, { versions: syncVersions, permissionsHash });
+      await global.HolyClashDb.putMeta(scopeOrigin, activeUserId, { versions: syncVersions, permissionsHash });
     } catch (_) {}
   }
 
   async function refreshFromServer(manualRetry) {
     const fetcher = global.__rawFetch || fetch;
     try {
-      const res = await fetcher(currentPathAndQuery, {
+      const res = await fetcher(fetchPathAndQuery, {
         headers: { 'X-App-Data': '1', 'X-App-Client': '1' },
         credentials: 'include',
         cache: 'no-store',
       });
 
       if (res.status === 401) {
-        if (activeUserId) await global.HolyClashDb.purgeScope(origin, activeUserId);
-        location.replace('/');
+        if (activeUserId) await global.HolyClashDb.purgeScope(scopeOrigin, activeUserId);
+        location.replace(withBase('/'));
         return;
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(`Unexpected response (${res.status}) from server`);
       }
 
       const payload = await res.json();
       if (res.status === 403 && activeUserId) {
-        await global.HolyClashDb.purgeScope(origin, activeUserId);
+        await global.HolyClashDb.purgeScope(scopeOrigin, activeUserId);
       }
 
       if (!payload || !payload.view) {
@@ -425,10 +554,10 @@
 
       const uid = payload.locals?.user?.id || 'anon';
       activeUserId = uid;
-      try { global.AndroidBridge?.setLastAuthenticated?.(uid !== 'anon'); } catch (_) {}
+      try { global.AndroidBridge?.setLastAuthenticated?.(uid !== 'anon', String(uid)); } catch (_) {}
 
       const newHash = global.HolyClashDb.stableHash(payload);
-      await global.HolyClashDb.putPage(origin, uid, currentPathAndQuery, payload);
+      await global.HolyClashDb.putPage(scopeOrigin, uid, currentPathAndQuery, payload);
       showOfflineBanner(false);
 
       if (newHash !== renderedHash) {
@@ -440,19 +569,18 @@
       }
 
       // Refresh config & sync versions in parallel
-      fetcher('/app/config', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then(checkVersionGate).catch(() => {});
+      fetcher(withBase('/app/config'), { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then(checkVersionGate).catch(() => {});
       syncVersionsInBackground();
     } catch (err) {
       if (!mountedOnce) {
         // If bundled render failed or server couldn't be reached with no cache:
         if (err && String(err.message || '').includes('EJS')) {
           try { global.AndroidBridge?.logError?.(err.message); } catch (_) {}
-          const sep = currentPathAndQuery.includes('?') ? '&' : '?';
-          location.replace(currentPathAndQuery + sep + '__fallback=1');
+          const sep = fetchPathAndQuery.includes('?') ? '&' : '?';
+          location.replace(fetchPathAndQuery + sep + '__fallback=1');
           return;
         }
-        // Try anonymous cache or offline notice
-        showSkeleton(false);
+        renderEmptyErrorState(err && err.message ? err.message : 'Server unreachable or returned an invalid response.');
         showOfflineBanner(true, Date.now());
       } else {
         showOfflineBanner(true, Date.now());
@@ -464,13 +592,11 @@
     installFetchCacheLayer();
 
     // Try reading cached user meta + cached page immediately (< 50ms)
-    let boot = {};
-    try { boot = JSON.parse(global.AndroidBridge.getBootState()); } catch (_) {}
-    const hintUserId = boot.lastUserId || 'anon';
+    const hintUserId = bootState.lastUserId || 'anon';
 
     try {
-      const cached = await global.HolyClashDb.getPage(origin, hintUserId, currentPathAndQuery)
-        || (hintUserId !== 'anon' ? await global.HolyClashDb.getPage(origin, 'anon', currentPathAndQuery) : null);
+      const cached = await global.HolyClashDb.getPage(scopeOrigin, hintUserId, currentPathAndQuery)
+        || (hintUserId !== 'anon' ? await global.HolyClashDb.getPage(scopeOrigin, 'anon', currentPathAndQuery) : null);
 
       if (cached && cached.view) {
         activeUserId = cached.userId || hintUserId;

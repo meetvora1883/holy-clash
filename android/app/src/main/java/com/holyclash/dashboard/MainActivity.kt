@@ -125,26 +125,7 @@ class MainActivity : AppCompatActivity() {
             swipeRefresh.postDelayed({ swipeRefresh.isRefreshing = false }, 700)
         }
 
-        webView.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                return interceptor.shouldIntercept(request)
-            }
-
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val url = request.url ?: return false
-                if (url.scheme == "holyclash" && url.host == "auth") {
-                    handleAuthDeepLink(url)
-                    return true
-                }
-                val host = url.host?.lowercase() ?: ""
-                val savedHost = store.serverUrl.takeIf { it.isNotBlank() }?.let { Uri.parse(it).host?.lowercase() }
-                if (host != AssetInterceptor.LOCAL_HOST && (savedHost == null || host != savedHost)) {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
-                    return true
-                }
-                return false
-            }
-        }
+        webView.webViewClient = createMainWebViewClient()
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
@@ -252,10 +233,15 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
+        val basePath = (Uri.parse(base).path ?: "").trimEnd('/')
+        val exchangeUrl = "$basePath/auth/app/exchange"
+        val dashboardUrl = "$basePath/dashboard"
+        val failedUrl = "$basePath/?login=failed"
+
         val exchangeJs = """
             (async function(){
               try {
-                const res = await fetch('/auth/app/exchange', {
+                const res = await fetch(${JSONObject.quote(exchangeUrl)}, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   credentials: 'include',
@@ -265,12 +251,12 @@ class MainActivity : AppCompatActivity() {
                   const data = await res.json();
                   if (data.csrfToken) window.__CSRF_TOKEN__ = data.csrfToken;
                   try { window.AndroidBridge && window.AndroidBridge.setLastAuthenticated(true, String(data.user?.id || 'anon')); } catch(_) {}
-                  location.replace('/dashboard');
+                  location.replace(${JSONObject.quote(dashboardUrl)});
                 } else {
-                  location.replace('/?login=failed');
+                  location.replace(${JSONObject.quote(failedUrl)});
                 }
               } catch(e) {
-                location.replace('/?login=failed');
+                location.replace(${JSONObject.quote(failedUrl)});
               }
             })();
         """.trimIndent()
@@ -312,6 +298,33 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
             return false
+        }
+
+        override fun onReceivedError(
+            view: WebView,
+            request: WebResourceRequest,
+            error: android.webkit.WebResourceError,
+        ) {
+            if (!request.isForMainFrame) return
+            val failedUrl = request.url?.toString() ?: ""
+            if (failedUrl.contains("/__app/")) return
+            val desc = error.description?.toString()?.ifBlank { "Network error" } ?: "Network error"
+            val html = """
+                <!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+                <style>body{margin:0;min-height:100vh;background:#07050f;color:#f2efff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px;}
+                .card{max-width:380px;width:100%;background:#14102c;border:1px solid rgba(245,196,81,.32);border-radius:18px;padding:22px;text-align:center;}
+                h2{margin:0 0 8px;font-size:1.15rem;}p{color:#b8b0d8;font-size:.9rem;margin:0 0 18px;}
+                .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+                button{border:none;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;}
+                .p{background:#f5c451;color:#161024;}.s{background:rgba(255,255,255,.1);color:#f2efff;}
+                </style></head><body><div class="card"><h2>Connection Interrupted</h2>
+                <p>${android.text.TextUtils.htmlEncode(desc)}</p>
+                <div class="row">
+                  <button class="p" onclick="location.replace(${JSONObject.quote(store.serverUrl.ifBlank { "https://${AssetInterceptor.LOCAL_HOST}/__app/connect.html" } + "/")})">Retry</button>
+                  <button class="s" onclick="window.AndroidBridge && window.AndroidBridge.changeServer()">Change Server</button>
+                </div></div></body></html>
+            """.trimIndent()
+            view.loadDataWithBaseURL("https://${AssetInterceptor.LOCAL_HOST}/__app/error.html", html, "text/html", "UTF-8", null)
         }
     }
 

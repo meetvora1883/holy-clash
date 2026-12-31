@@ -3472,16 +3472,23 @@
       await preloadImages();
       initSocket();
       const data = await fetchAllData();
-      if (!data) return;
+      const dismissWarboardLoader = () => {
+        const loader = document.getElementById('hc-loading-screen');
+        if (loader && !loader.dataset.dismissed) {
+          loader.dataset.dismissed = '1';
+          loader.classList.add('fade-out');
+          setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
+        }
+      };
+      if (!data) {
+        dismissWarboardLoader();
+        return;
+      }
       renderBuildings();
       updateExportPreview();
       const map = document.getElementById('clanMap');
       if (map) map.classList.add('ready');
-      const loader = document.getElementById('hc-loading-screen');
-      if (loader) {
-        loader.classList.add('fade-out');
-        setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
-      }
+      dismissWarboardLoader();
       document.dispatchEvent(new Event('warboard:dataLoaded'));
       window.ungarrisonedManager = new UngarrisonedManager();
     }

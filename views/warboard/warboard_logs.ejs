@@ -1793,13 +1793,16 @@
     async function init() {
       // Do NOT set date filter to today – leave blank.
       initSocket();
-      await fetchLogs(1, currentFilters, false);
-      setupInfiniteScroll();
-
-      const loader = document.getElementById('hc-loading-screen');
-      if (loader) {
-        loader.classList.add('fade-out');
-        setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
+      try {
+        await fetchLogs(1, currentFilters, false);
+        setupInfiniteScroll();
+      } finally {
+        const loader = document.getElementById('hc-loading-screen');
+        if (loader && !loader.dataset.dismissed) {
+          loader.dataset.dismissed = '1';
+          loader.classList.add('fade-out');
+          setTimeout(() => { if (loader.parentNode) loader.remove(); }, 500);
+        }
       }
 
       document.addEventListener('warboard:building_updated', (e) => {
